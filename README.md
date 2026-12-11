@@ -5,7 +5,7 @@ A standalone, GitHub Pages-ready reporting tool for Do2Earn projects on the Stee
 ## Products
 
 - **Steem Games** — preserves the existing SG daily report generator and its live read-only API source.
-- **Steem Platforms** — platform activity reports based on root posts and their `json_metadata.app` attribution. Historical indexing from Steem block 1 is planned as a resumable backfill; hourly incremental synchronization follows completion.
+- **Steem Platforms** — on-demand platform activity snapshots based on root posts and their original `json_metadata.app` attribution. Each Generate Report run calculates a rolling 24-hour UTC window and updates the latest `posts`, `authors`, `period_start`, `period_end`, and `updated_at` values in the single `steemplatforms` table. No full-history backfill or scheduled hourly scan is used.
 
 ## Steem Games data source
 
@@ -29,4 +29,4 @@ Enable GitHub Pages with **GitHub Actions** as the build and deployment source i
 
 ## Database
 
-The Steem Platforms data model will use the existing Cloudflare D1 database named `do2earn`, not a new database. D1 migrations and the hourly historical/indexing workflow will be added after the database migration path and credentials are configured. Never commit Cloudflare API tokens or other secrets.
+The Steem Platforms data model uses the existing Cloudflare D1 database named `do2earn`, not a new database. The initial single-table schema is in `migrations/0001_create_steemplatforms.sql`. It defines one row per platform; JSON arrays are used for `pids`, `features`, `developers`, and `curators`, while `socials` is a JSON object. `community` is a nullable unique text value because a platform has at most one Steem community. `posts` and `authors` remain NULL until a successful report is generated. A failed report must not overwrite the previous successful snapshot. Apply the migration to the existing D1 database only after verifying the target database and checking whether the table already exists. Never commit Cloudflare API tokens or other secrets.
