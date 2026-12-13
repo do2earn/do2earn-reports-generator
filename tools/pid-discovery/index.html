@@ -21,17 +21,17 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
 
 <section class="card">
 <h2>1. Inspect a Steem post</h2>
-<p class="hint">Choose the platform you are investigating, then enter the author and permlink of a public root post published through that platform. The tool automatically fetches the account's latest root post from SteemWorld. No Steem RPC nodes are used.</p>
+<p class="hint">Choose the platform you are investigating, then enter the author and the full public link (or permlink) of a root post published through that platform. The tool reads the post metadata from Steem RPC nodes, with SteemWorld as a fallback.</p>
 <div class="form-grid">
 <div class="field wide"><label for="platform">Platform</label><select id="platform">
 <option value="Steemit">Steemit</option><option value="SteemPro">SteemPro</option><option value="SteemX">SteemX</option><option value="Speem (Speak on Steem)">Speem (Speak on Steem)</option><option value="Steem One">Steem One</option><option value="Steem Space">Steem Space</option><option value="Cur8">Cur8</option><option value="Blazedit">Blazedit</option><option value="Boy Like Girl">Boy Like Girl</option><option value="World Bites">World Bites</option><option value="CUR8 Games">CUR8 Games</option><option value="Welako">Welako</option>
 </select></div>
 <div class="field"><label for="author">Author (without @)</label><input id="author" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. do2earn"></div>
-<div class="field"><label>Post selection</label><input value="Latest root post (automatic)" disabled aria-label="Latest root post selected automatically"></div>
+<div class="field"><label for="permlink">Post link or permlink</label><input id="permlink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://steemit.com/@author/post-permlink"></div>
 </div>
 <div class="actions"><button class="btn primary" id="inspectBtn" type="button">🔍 Inspect post metadata</button></div>
 <div class="status" id="inspectStatus" role="status" aria-live="polite">No blockchain transaction is made. Only public post data is requested.</div>
-<div class="notice"><strong>Attribution warning:</strong> this tool reads the metadata currently returned by SteemWorld. If a post was edited, this may not be the original publishing metadata. Confirm candidates using unedited sample posts and multiple examples before saving them in D1.</div>
+<div class="notice"><strong>Attribution warning:</strong> this tool reads the metadata currently returned by <code>get_content</code>. If a post was edited, this may not be the original publishing metadata. Confirm candidates using unedited sample posts and multiple examples before saving them in D1.</div>
 </section>
 
 <section class="card">
@@ -53,10 +53,11 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
 <div class="status" id="copyStatus" role="status" aria-live="polite"></div>
 </section>
 
-<footer class="footer">Do2Earn Reports Generator · PID Discovery · Read-only SteemWorld latest-post inspection</footer>
+<footer class="footer">Do2Earn Reports Generator · PID Discovery · Read-only public blockchain inspection</footer>
 </main>
 <script>
 (() => {
+  const RPCS = ['https://api.steemit.com','https://api.justyy.com','https://api3.justyy.com','https://steemd.steemworld.org'];
   const $ = id => document.getElementById(id);
   const samples = [];
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -71,37 +72,83 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
     const pid = raw.split('/')[0].trim();
     return {raw,pid};
   };
-  async function getLatestRootPost(author) {
-    // SteemWorld SDS returns root posts ordered by created time descending.
-    // Request exactly one post; no Steem RPC endpoints are contacted.
-    const url = 'https://sds.steemworld.org/posts_api/getRootPostsByAuthor/'
-      + encodeURIComponent(author) + '/false///1/0';
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+  async function getContent(author, permlink) {
+    const body = JSON.stringify({jsonrpc:'2.0',method:'condenser_api.get_content',params:[author,permlink],id:1});
+    const attempts = await Promise.allSettled(RPCS.map(async endpoint => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const payload = await response.json();
+        if (payload?.error) throw Error('RPC: '+(payload.error.message || 'Unknown RPC error'));
+        const post = payload?.result;
+        if (post && post.author && post.permlink) return {endpoint,post,found:true};
+        return {endpoint,post:null,found:false};
+      } catch (error) {
+        let reason = error?.message || 'Unknown request error';
+        if (error?.name === 'AbortError') reason = 'Timeout (12 seconds)';
+        else if (error instanceof TypeError) reason = 'Network/CORS error (browser could not read the response)';
+        throw Error(endpoint+' — '+reason);
+      } finally { clearTimeout(timer); }
+    }));
+
+    const successful = attempts.filter(item => item.status === 'fulfilled').map(item => item.value);
+    const found = successful.find(item => item.found);
+    if (found) return found.post;
+
+    // Fallback: SteemWorld's indexed post API can resolve posts that public
+    // condenser_api.get_content RPC nodes unexpectedly return as empty.
+    let steemWorldError = '';
     try {
-      const response = await fetch(url, {method:'GET',cache:'no-store',signal:controller.signal});
-      if (!response.ok) throw Error('HTTP '+response.status);
-      const payload = await response.json();
-      if (payload?.code !== 0 || !payload?.result) throw Error('SteemWorld returned no root-post data (code='+String(payload?.code)+').');
-      let result = payload.result;
-      if (typeof result === 'string') { try { result = JSON.parse(result); } catch { /* validate below */ } }
-      let post = null;
-      if (Array.isArray(result)) post = result[0];
-      else if (result && typeof result === 'object') {
-        if (Array.isArray(result.posts)) post = result.posts[0];
-        else if (Array.isArray(result.rows)) post = result.rows[0];
-        else if (result.author && result.permlink) post = result;
-        else post = Object.values(result).find(value => value && typeof value === 'object' && value.author && value.permlink) || null;
-      }
-      if (!post?.author || !post?.permlink) throw Error('SteemWorld did not return a recognizable latest root post for @'+author+'.');
-      if (String(post.author).toLowerCase() !== author.toLowerCase()) throw Error('SteemWorld returned a post for a different author.');
-      if (post.parent_author) throw Error('SteemWorld returned a comment instead of a root post. Please retry.');
-      return post;
+      const fallbackUrl = 'https://sds.steemworld.org/posts_api/getPost/'
+        + encodeURIComponent(author) + '/' + encodeURIComponent(permlink) + '/false';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(fallbackUrl, {method:'GET',cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const payload = await response.json();
+        const responseResult = payload?.result;
+        let post = payload?.code === 0 ? responseResult : null;
+        if (typeof post === 'string') {
+          try { post = JSON.parse(post); } catch { /* retain raw response for diagnostics */ }
+        }
+        const returnedAuthor = typeof post?.author === 'string' ? post.author.trim().toLowerCase() : '';
+        const returnedPermlink = typeof post?.permlink === 'string' ? post.permlink.trim() : '';
+        if (post && returnedAuthor === author.toLowerCase() && returnedPermlink === permlink) return post;
+        const resultKeys = responseResult && typeof responseResult === 'object'
+          ? Object.keys(responseResult).slice(0,12).join(',')
+          : typeof responseResult;
+        let resultDetail = '';
+        try {
+          resultDetail = JSON.stringify(responseResult ?? null);
+          if (resultDetail.length > 240) resultDetail = resultDetail.slice(0,240) + '…';
+        } catch { resultDetail = '[unserializable]'; }
+        steemWorldError = 'SteemWorld response did not match request (code='
+          + String(payload?.code) + ', author=' + (returnedAuthor || 'missing')
+          + ', permlink=' + (returnedPermlink || 'missing')
+          + ', result=' + (resultKeys || 'empty')
+          + ', detail=' + resultDetail
+          + ', apiError=' + String(payload?.error ?? payload?.message ?? 'none').slice(0,240) + ').';
+      } finally { clearTimeout(timer); }
     } catch (error) {
-      if (error?.name === 'AbortError') throw Error('SteemWorld API timeout (15 seconds).');
-      if (error instanceof TypeError) throw Error('SteemWorld network/CORS error: browser could not read the response.');
-      throw error;
-    } finally { clearTimeout(timer); }
+      steemWorldError = error?.name === 'AbortError'
+        ? 'SteemWorld API timeout (12 seconds).'
+        : 'SteemWorld API: '+(error?.message || 'request failed');
+    }
+
+    if (successful.length === RPCS.length) {
+      throw Error('Post not found by RPC nodes or SteemWorld fallback. Check the author and permlink. '+steemWorldError);
+    }
+
+    const failures = attempts
+      .filter(item => item.status === 'rejected')
+      .map(item => item.reason?.message || 'Unknown error');
+    const missing = successful.length
+      ? successful.length+' RPC node(s) responded but returned no post. '
+      : '';
+    throw Error('Could not verify whether this post exists. '+missing+'RPC diagnostics: '+failures.join(' | ')+(steemWorldError ? ' | '+steemWorldError : ''));
   }
   function grouped() {
     const result = {};
@@ -133,12 +180,21 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
   }
   $('inspectBtn').addEventListener('click', async () => {
     const author = $('author').value.trim().replace(/^@/,'').toLowerCase();
+    let permlink = $('permlink').value.trim();
     const platform = $('platform').value;
-    if (!author) { $('inspectStatus').textContent='Enter a Steem username.'; $('inspectStatus').className='status error'; return; }
-    if (!/^[a-z0-9.-]{1,16}$/.test(author)) { $('inspectStatus').textContent='Please enter a valid Steem username.'; $('inspectStatus').className='status error'; return; }
-    $('inspectBtn').disabled=true; $('inspectStatus').textContent='Fetching the latest root post from SteemWorld…'; $('inspectStatus').className='status';
+    if (!author || !permlink) { $('inspectStatus').textContent='Enter both author and permlink.'; $('inspectStatus').className='status error'; return; }
+    // Accept either a raw permlink or a full public post URL. SteemWorld requires
+    // only the final permlink segment, never the URL or community route.
+    if (/^https?:\/\//i.test(permlink)) {
+      try {
+        const parts = new URL(permlink).pathname.split('/').filter(Boolean);
+        if (parts.length) permlink = decodeURIComponent(parts[parts.length - 1]);
+      } catch { /* validation below will show an input error */ }
+    }
+    if (!/^[a-z0-9.-]{1,16}$/.test(author) || !/^[a-z0-9-]+$/.test(permlink)) { $('inspectStatus').textContent='Please enter a valid author and either a post permlink or a full Steem post URL.'; $('inspectStatus').className='status error'; return; }
+    $('inspectBtn').disabled=true; $('inspectStatus').textContent='Requesting public post data from Steem RPC nodes and SteemWorld fallback…'; $('inspectStatus').className='status';
     try {
-      const post = await getLatestRootPost(author);
+      const post = await getContent(author,permlink);
       const metadata = parseMetadata(post.json_metadata);
       const app = getApp(metadata);
       const record = {platform,author:post.author,permlink:post.permlink,url:'https://steemit.com/@'+post.author+'/'+post.permlink,created:post.created || '',app:app.raw,pid:app.pid};
@@ -147,6 +203,7 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
       samples.unshift(record); render();
       $('inspectStatus').textContent = app.pid ? 'Post inspected. Candidate PID extracted: '+app.pid : 'Post loaded, but no usable json_metadata.app value was found.';
       $('inspectStatus').className = app.pid ? 'status ok' : 'status warn';
+      $('permlink').value='';
     } catch(error) {
       $('inspectStatus').textContent=error.message || 'Could not inspect this post.';
       $('inspectStatus').className='status error';
