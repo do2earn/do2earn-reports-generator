@@ -16,8 +16,10 @@ CREATE TABLE IF NOT EXISTS steemplatforms (
   url TEXT,
 
   -- NULL until the first successful report; never reset on a failed run.
-  posts INTEGER CHECK (posts IS NULL OR posts >= 0),
-  authors INTEGER CHECK (authors IS NULL OR authors >= 0),
+  posts INTEGER DEFAULT NULL
+    CHECK (posts IS NULL OR posts >= 0),
+  authors INTEGER DEFAULT NULL
+    CHECK (authors IS NULL OR authors >= 0),
 
   type TEXT,
 
@@ -40,7 +42,8 @@ CREATE TABLE IF NOT EXISTS steemplatforms (
   period_start TEXT,
   period_end TEXT,
 
-  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  -- Mirrors the table created manually in the shared D1 database.
+  updated_at TEXT,
 
   CHECK (
     (period_start IS NULL AND period_end IS NULL)
@@ -49,5 +52,5 @@ CREATE TABLE IF NOT EXISTS steemplatforms (
   )
 );
 
-CREATE INDEX IF NOT EXISTS idx_steemplatforms_active
+CREATE INDEX IF NOT EXISTS idx_steemplatforms_is_active
   ON steemplatforms (is_active);
