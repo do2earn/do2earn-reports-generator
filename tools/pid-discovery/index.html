@@ -97,8 +97,30 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
     const found = successful.find(item => item.found);
     if (found) return found.post;
 
+    // Fallback: SteemWorld's indexed post API can resolve posts that public
+    // condenser_api.get_content RPC nodes unexpectedly return as empty.
+    let steemWorldError = '';
+    try {
+      const fallbackUrl = 'https://sds.steemworld.org/posts_api/getPost/'
+        + encodeURIComponent(author) + '/' + encodeURIComponent(permlink) + '/false';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch(fallbackUrl, {method:'GET',cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const payload = await response.json();
+        const post = payload?.code === 0 ? payload?.result : null;
+        if (post && post.author === author && post.permlink === permlink) return post;
+        steemWorldError = 'SteemWorld API responded but did not return the requested post.';
+      } finally { clearTimeout(timer); }
+    } catch (error) {
+      steemWorldError = error?.name === 'AbortError'
+        ? 'SteemWorld API timeout (12 seconds).'
+        : 'SteemWorld API: '+(error?.message || 'request failed');
+    }
+
     if (successful.length === RPCS.length) {
-      throw Error('Post not found. All RPC nodes responded successfully but returned no post. Check the author and permlink.');
+      throw Error('Post not found by RPC nodes or SteemWorld fallback. Check the author and permlink. '+steemWorldError);
     }
 
     const failures = attempts
@@ -107,7 +129,7 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
     const missing = successful.length
       ? successful.length+' RPC node(s) responded but returned no post. '
       : '';
-    throw Error('Could not verify whether this post exists. '+missing+'RPC diagnostics: '+failures.join(' | '));
+    throw Error('Could not verify whether this post exists. '+missing+'RPC diagnostics: '+failures.join(' | ')+(steemWorldError ? ' | '+steemWorldError : ''));
   }
   function grouped() {
     const result = {};
@@ -143,7 +165,7 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
     const platform = $('platform').value;
     if (!author || !permlink) { $('inspectStatus').textContent='Enter both author and permlink.'; $('inspectStatus').className='status error'; return; }
     if (!/^[a-z0-9.-]{1,16}$/.test(author) || /\s/.test(permlink)) { $('inspectStatus').textContent='Please check the author and permlink format.'; $('inspectStatus').className='status error'; return; }
-    $('inspectBtn').disabled=true; $('inspectStatus').textContent='Requesting public post data from Steem…'; $('inspectStatus').className='status';
+    $('inspectBtn').disabled=true; $('inspectStatus').textContent='Requesting public post data from Steem RPC nodes and SteemWorld fallback…'; $('inspectStatus').className='status';
     try {
       const post = await getContent(author,permlink);
       const metadata = parseMetadata(post.json_metadata);
