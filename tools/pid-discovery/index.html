@@ -129,7 +129,8 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
           + String(payload?.code) + ', author=' + (returnedAuthor || 'missing')
           + ', permlink=' + (returnedPermlink || 'missing')
           + ', result=' + (resultKeys || 'empty')
-          + ', detail=' + resultDetail + ').';
+          + ', detail=' + resultDetail
+          + ', apiError=' + String(payload?.error ?? payload?.message ?? 'none').slice(0,240) + ').';
       } finally { clearTimeout(timer); }
     } catch (error) {
       steemWorldError = error?.name === 'AbortError'
