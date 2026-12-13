@@ -109,18 +109,27 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
         const response = await fetch(fallbackUrl, {method:'GET',cache:'no-store',signal:controller.signal});
         if (!response.ok) throw Error('HTTP '+response.status);
         const payload = await response.json();
-        let post = payload?.code === 0 ? payload?.result : null;
+        const responseResult = payload?.result;
+        let post = payload?.code === 0 ? responseResult : null;
         if (typeof post === 'string') {
           try { post = JSON.parse(post); } catch { /* retain raw response for diagnostics */ }
         }
         const returnedAuthor = typeof post?.author === 'string' ? post.author.trim().toLowerCase() : '';
         const returnedPermlink = typeof post?.permlink === 'string' ? post.permlink.trim() : '';
         if (post && returnedAuthor === author.toLowerCase() && returnedPermlink === permlink) return post;
-        const resultKeys = post && typeof post === 'object' ? Object.keys(post).slice(0,12).join(',') : typeof post;
+        const resultKeys = responseResult && typeof responseResult === 'object'
+          ? Object.keys(responseResult).slice(0,12).join(',')
+          : typeof responseResult;
+        let resultDetail = '';
+        try {
+          resultDetail = JSON.stringify(responseResult ?? null);
+          if (resultDetail.length > 240) resultDetail = resultDetail.slice(0,240) + '…';
+        } catch { resultDetail = '[unserializable]'; }
         steemWorldError = 'SteemWorld response did not match request (code='
           + String(payload?.code) + ', author=' + (returnedAuthor || 'missing')
           + ', permlink=' + (returnedPermlink || 'missing')
-          + ', result=' + (resultKeys || 'empty') + ').';
+          + ', result=' + (resultKeys || 'empty')
+          + ', detail=' + resultDetail + ').';
       } finally { clearTimeout(timer); }
     } catch (error) {
       steemWorldError = error?.name === 'AbortError'
