@@ -74,25 +74,40 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
   };
   async function getContent(author, permlink) {
     const body = JSON.stringify({jsonrpc:'2.0',method:'condenser_api.get_content',params:[author,permlink],id:1});
-    const attempts = RPCS.map(async endpoint => {
+    const attempts = await Promise.allSettled(RPCS.map(async endpoint => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 9000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,cache:'no-store',signal:controller.signal});
         if (!response.ok) throw Error('HTTP '+response.status);
         const payload = await response.json();
-        if (payload?.error) throw Error(payload.error.message || 'RPC error');
+        if (payload?.error) throw Error('RPC: '+(payload.error.message || 'Unknown RPC error'));
         const post = payload?.result;
-        if (!post || !post.author || !post.permlink) throw Error('Post not found');
-        return post;
+        if (post && post.author && post.permlink) return {endpoint,post,found:true};
+        return {endpoint,post:null,found:false};
+      } catch (error) {
+        let reason = error?.message || 'Unknown request error';
+        if (error?.name === 'AbortError') reason = 'Timeout (12 seconds)';
+        else if (error instanceof TypeError) reason = 'Network/CORS error (browser could not read the response)';
+        throw Error(endpoint+' — '+reason);
       } finally { clearTimeout(timer); }
-    });
-    try { return await Promise.any(attempts); }
-    catch (error) {
-      const reasons = error?.errors || [];
-      if (reasons.some(e => /not found/i.test(e?.message || ''))) throw Error('Post not found. Check the author and permlink.');
-      throw Error('All Steem RPC endpoints failed or timed out. Please try again.');
+    }));
+
+    const successful = attempts.filter(item => item.status === 'fulfilled').map(item => item.value);
+    const found = successful.find(item => item.found);
+    if (found) return found.post;
+
+    if (successful.length === RPCS.length) {
+      throw Error('Post not found. All RPC nodes responded successfully but returned no post. Check the author and permlink.');
     }
+
+    const failures = attempts
+      .filter(item => item.status === 'rejected')
+      .map(item => item.reason?.message || 'Unknown error');
+    const missing = successful.length
+      ? successful.length+' RPC node(s) responded but returned no post. '
+      : '';
+    throw Error('Could not verify whether this post exists. '+missing+'RPC diagnostics: '+failures.join(' | '));
   }
   function grouped() {
     const result = {};
