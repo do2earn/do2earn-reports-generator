@@ -180,10 +180,18 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
   }
   $('inspectBtn').addEventListener('click', async () => {
     const author = $('author').value.trim().replace(/^@/,'').toLowerCase();
-    const permlink = $('permlink').value.trim();
+    let permlink = $('permlink').value.trim();
     const platform = $('platform').value;
     if (!author || !permlink) { $('inspectStatus').textContent='Enter both author and permlink.'; $('inspectStatus').className='status error'; return; }
-    if (!/^[a-z0-9.-]{1,16}$/.test(author) || /\s/.test(permlink)) { $('inspectStatus').textContent='Please check the author and permlink format.'; $('inspectStatus').className='status error'; return; }
+    // Accept either a raw permlink or a full public post URL. SteemWorld requires
+    // only the final permlink segment, never the URL or community route.
+    if (/^https?:\/\//i.test(permlink)) {
+      try {
+        const parts = new URL(permlink).pathname.split('/').filter(Boolean);
+        if (parts.length) permlink = decodeURIComponent(parts[parts.length - 1]);
+      } catch { /* validation below will show an input error */ }
+    }
+    if (!/^[a-z0-9.-]{1,16}$/.test(author) || !/^[a-z0-9-]+$/.test(permlink)) { $('inspectStatus').textContent='Please enter a valid author and either a post permlink or a full Steem post URL.'; $('inspectStatus').className='status error'; return; }
     $('inspectBtn').disabled=true; $('inspectStatus').textContent='Requesting public post data from Steem RPC nodes and SteemWorld fallback…'; $('inspectStatus').className='status';
     try {
       const post = await getContent(author,permlink);
