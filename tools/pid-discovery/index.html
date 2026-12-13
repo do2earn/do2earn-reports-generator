@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f5f7fb">
+<title>PID Discovery | Do2Earn Reports Generator</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--panel:#fff;--line:#e5e9f0;--text:#172033;--muted:#667085;--blue:#2563eb;--green:#157347;--red:#b42318;--amber:#946200}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:flex;align-items:center;gap:12px;margin:4px 0 20px}.logo{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:14px;background:#e8f1ff;font-size:25px}.brand h1{font-size:clamp(22px,5vw,29px);line-height:1.2;margin:0}.brand p{margin:5px 0 0;color:var(--muted);font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin:0 0 13px;box-shadow:0 7px 22px rgba(18,32,60,.055)}h2{font-size:18px;margin:0 0 6px}.hint{margin:0 0 13px;color:var(--muted);font-size:13px}.field{min-width:0}.field label{display:block;font-size:13px;font-weight:650;color:#344054;margin:0 0 6px}.field input,.field select{width:100%;min-height:45px;padding:10px 11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--text);font:inherit;min-width:0}.field input:focus,.field select:focus{outline:2px solid #93c5fd;outline-offset:1px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-grid .wide{grid-column:1/-1}.actions{display:flex;gap:9px;margin-top:13px}.btn{border:0;border-radius:10px;min-height:44px;padding:10px 15px;font:700 14px system-ui;cursor:pointer}.primary{background:var(--blue);color:white;flex:1}.secondary{background:#eef2f7;border:1px solid #d0d5dd;color:#344054}.btn:disabled{opacity:.55;cursor:wait}.status{font-size:13px;color:var(--muted);min-height:22px;margin-top:10px}.status.ok{color:var(--green)}.status.error{color:var(--red)}.status.warn{color:var(--amber)}
+.notice{padding:11px 12px;border:1px solid #f1d49a;border-radius:11px;background:#fff9eb;color:#714d00;font-size:13px;margin-top:12px}.sample-list{display:grid;gap:9px;margin-top:12px}.sample{border:1px solid var(--line);border-radius:11px;padding:11px;background:#fafbfc;min-width:0}.sample-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}.sample-head strong{font-size:14px;overflow-wrap:anywhere}.sample-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.sample-app{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.code{font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;background:#eef2f7;border-radius:6px;padding:4px 7px;overflow-wrap:anywhere}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#e8f1ff;color:#1d4ed8;font-size:11px;font-weight:750}.remove{border:1px solid #f0c7c7;background:#fff;color:#b42318;border-radius:7px;padding:5px 8px;font-size:12px;cursor:pointer}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px}.stat strong{display:block;color:var(--blue);font-size:21px}.stat span{font-size:11px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101828;color:#e5efff;padding:13px;border-radius:10px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:300px;overflow:auto}.empty{padding:15px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;color:var(--muted);font-size:13px}.footer{text-align:center;color:#8792a5;font-size:12px;margin-top:20px}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:560px){main{padding:12px 9px 28px}.card{padding:13px;border-radius:13px}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.actions{flex-direction:column}.btn{width:100%}.stats{gap:6px}.stat{padding:8px}.stat strong{font-size:18px}.brand{align-items:flex-start}.logo{flex-basis:42px;height:42px}}
+</style>
+</head>
+<body>
+<main>
+<header class="brand"><div class="logo" aria-hidden="true">🔎</div><div><h1>Steem PID Discovery</h1><p>Identify app identifiers from real Steem posts · Do2Earn Reports Generator</p></div></header>
+
+<section class="card">
+<h2>1. Inspect a Steem post</h2>
+<p class="hint">Choose the platform you are investigating, then enter the author and permlink of a public root post published through that platform. The tool reads the post metadata from a Steem RPC node.</p>
+<div class="form-grid">
+<div class="field wide"><label for="platform">Platform</label><select id="platform">
+<option value="Steemit">Steemit</option><option value="SteemPro">SteemPro</option><option value="SteemX">SteemX</option><option value="Speem (Speak on Steem)">Speem (Speak on Steem)</option><option value="Steem One">Steem One</option><option value="Steem Space">Steem Space</option><option value="Cur8">Cur8</option><option value="Blazedit">Blazedit</option><option value="Boy Like Girl">Boy Like Girl</option><option value="World Bites">World Bites</option><option value="CUR8 Games">CUR8 Games</option><option value="Welako">Welako</option>
+</select></div>
+<div class="field"><label for="author">Author (without @)</label><input id="author" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. do2earn"></div>
+<div class="field"><label for="permlink">Post permlink</label><input id="permlink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. my-steem-post"></div>
+</div>
+<div class="actions"><button class="btn primary" id="inspectBtn" type="button">🔍 Inspect post metadata</button></div>
+<div class="status" id="inspectStatus" role="status" aria-live="polite">No blockchain transaction is made. Only public post data is requested.</div>
+<div class="notice"><strong>Attribution warning:</strong> this tool reads the metadata currently returned by <code>get_content</code>. If a post was edited, this may not be the original publishing metadata. Confirm candidates using unedited sample posts and multiple examples before saving them in D1.</div>
+</section>
+
+<section class="card">
+<h2>2. Collected samples</h2>
+<p class="hint">Each successful inspection is added here. Compare several posts from the same platform. Different versions such as <code>app/1.0</code> and <code>app/2.0</code> are grouped under the same candidate ID while the raw values remain visible.</p>
+<div class="stats">
+<div class="stat"><strong id="sampleCount">0</strong><span>Posts inspected</span></div>
+<div class="stat"><strong id="rawCount">0</strong><span>Distinct raw app values</span></div>
+<div class="stat"><strong id="pidCount">0</strong><span>Candidate PIDs</span></div>
+</div>
+<div id="sampleList" class="empty">No samples yet. Inspect a post to begin.</div>
+</section>
+
+<section class="card">
+<h2>3. Candidate PID summary</h2>
+<p class="hint">This JSON is a review aid only. It does not write to Cloudflare D1 or modify the <code>steemplatforms</code> table.</p>
+<div id="summary" class="empty">Candidate IDs will appear after successful inspections.</div>
+<div class="actions"><button class="btn secondary" id="copyJsonBtn" type="button" disabled>Copy candidate JSON</button><button class="btn secondary" id="exportBtn" type="button" disabled>Download JSON</button></div>
+<div class="status" id="copyStatus" role="status" aria-live="polite"></div>
+</section>
+
+<footer class="footer">Do2Earn Reports Generator · PID Discovery · Read-only public blockchain inspection</footer>
+</main>
+<script>
+(() => {
+  const RPCS = ['https://api.steemit.com','https://api.justyy.com','https://api3.justyy.com','https://steemd.steemworld.org'];
+  const $ = id => document.getElementById(id);
+  const samples = [];
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const parseMetadata = value => {
+    if (value && typeof value === 'object') return value;
+    if (typeof value !== 'string' || !value.trim()) return {};
+    try { return JSON.parse(value); } catch { return {}; }
+  };
+  const getApp = metadata => {
+    const raw = typeof metadata.app === 'string' ? metadata.app.trim() : '';
+    if (!raw) return {raw:'',pid:''};
+    const pid = raw.split('/')[0].trim();
+    return {raw,pid};
+  };
+  async function getContent(author, permlink) {
+    const body = JSON.stringify({jsonrpc:'2.0',method:'condenser_api.get_content',params:[author,permlink],id:1});
+    const attempts = RPCS.map(async endpoint => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 9000);
+      try {
+        const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body,cache:'no-store',signal:controller.signal});
+        if (!response.ok) throw Error('HTTP '+response.status);
+        const payload = await response.json();
+        if (payload?.error) throw Error(payload.error.message || 'RPC error');
+        const post = payload?.result;
+        if (!post || !post.author || !post.permlink) throw Error('Post not found');
+        return post;
+      } finally { clearTimeout(timer); }
+    });
+    try { return await Promise.any(attempts); }
+    catch (error) {
+      const reasons = error?.errors || [];
+      if (reasons.some(e => /not found/i.test(e?.message || ''))) throw Error('Post not found. Check the author and permlink.');
+      throw Error('All Steem RPC endpoints failed or timed out. Please try again.');
+    }
+  }
+  function grouped() {
+    const result = {};
+    for (const sample of samples) {
+      if (!result[sample.platform]) result[sample.platform] = {pids:[],raw_app_values:[],samples:0};
+      const group = result[sample.platform];
+      group.samples++;
+      if (sample.pid && !group.pids.includes(sample.pid)) group.pids.push(sample.pid);
+      if (sample.app && !group.raw_app_values.includes(sample.app)) group.raw_app_values.push(sample.app);
+    }
+    return result;
+  }
+  function render() {
+    $('sampleCount').textContent = samples.length;
+    $('rawCount').textContent = new Set(samples.map(s=>s.app).filter(Boolean)).size;
+    $('pidCount').textContent = new Set(samples.map(s=>s.pid).filter(Boolean)).size;
+    if (!samples.length) {
+      $('sampleList').className='empty'; $('sampleList').textContent='No samples yet. Inspect a post to begin.';
+      $('summary').className='empty'; $('summary').textContent='Candidate IDs will appear after successful inspections.';
+      $('copyJsonBtn').disabled=true; $('exportBtn').disabled=true; return;
+    }
+    $('sampleList').className='sample-list';
+    $('sampleList').innerHTML = samples.map((s,i) => '<article class="sample"><div class="sample-head"><strong>'+esc(s.platform)+' · @'+esc(s.author)+'</strong><button class="remove" data-remove="'+i+'" type="button">Remove</button></div><div class="sample-meta"><a href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.permlink)+'</a> · '+esc(s.created || 'creation time unavailable')+'</div><div class="sample-app">'+(s.app?'<span class="code">'+esc(s.app)+'</span><span class="pill">PID candidate: '+esc(s.pid)+'</span>':'<span class="pill" style="background:#fff1f0;color:#b42318">No app field found</span>')+'</div></article>').join('');
+    const data = grouped();
+    $('summary').className='';
+    $('summary').innerHTML='<pre>'+esc(JSON.stringify(data,null,2))+'</pre>';
+    $('copyJsonBtn').disabled=false; $('exportBtn').disabled=false;
+    $('sampleList').querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click',()=>{samples.splice(Number(button.dataset.remove),1);render()}));
+  }
+  $('inspectBtn').addEventListener('click', async () => {
+    const author = $('author').value.trim().replace(/^@/,'').toLowerCase();
+    const permlink = $('permlink').value.trim();
+    const platform = $('platform').value;
+    if (!author || !permlink) { $('inspectStatus').textContent='Enter both author and permlink.'; $('inspectStatus').className='status error'; return; }
+    if (!/^[a-z0-9.-]{1,16}$/.test(author) || /\s/.test(permlink)) { $('inspectStatus').textContent='Please check the author and permlink format.'; $('inspectStatus').className='status error'; return; }
+    $('inspectBtn').disabled=true; $('inspectStatus').textContent='Requesting public post data from Steem…'; $('inspectStatus').className='status';
+    try {
+      const post = await getContent(author,permlink);
+      const metadata = parseMetadata(post.json_metadata);
+      const app = getApp(metadata);
+      const record = {platform,author:post.author,permlink:post.permlink,url:'https://steemit.com/@'+post.author+'/'+post.permlink,created:post.created || '',app:app.raw,pid:app.pid};
+      const duplicate = samples.some(s=>s.author===record.author && s.permlink===record.permlink);
+      if (duplicate) throw Error('This post has already been added to the sample list.');
+      samples.unshift(record); render();
+      $('inspectStatus').textContent = app.pid ? 'Post inspected. Candidate PID extracted: '+app.pid : 'Post loaded, but no usable json_metadata.app value was found.';
+      $('inspectStatus').className = app.pid ? 'status ok' : 'status warn';
+      $('permlink').value='';
+    } catch(error) {
+      $('inspectStatus').textContent=error.message || 'Could not inspect this post.';
+      $('inspectStatus').className='status error';
+    } finally { $('inspectBtn').disabled=false; }
+  });
+  const jsonText = () => JSON.stringify(grouped(),null,2);
+  $('copyJsonBtn').addEventListener('click',async()=>{
+    try { await navigator.clipboard.writeText(jsonText()); $('copyStatus').textContent='Candidate JSON copied.'; $('copyStatus').className='status ok'; }
+    catch { $('copyStatus').textContent='Clipboard access unavailable in this browser.'; $('copyStatus').className='status error'; }
+  });
+  $('exportBtn').addEventListener('click',()=>{
+    const blob = new Blob([jsonText()],{type:'application/json'});
+    const url = URL.createObjectURL(blob); const a=document.createElement('a');
+    a.href=url; a.download='steem-pid-candidates.json'; a.click(); URL.revokeObjectURL(url);
+    $('copyStatus').textContent='JSON export prepared.'; $('copyStatus').className='status ok';
+  });
+})();
+</script>
+</body>
+</html>
