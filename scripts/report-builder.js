@@ -817,9 +817,32 @@
       previewBtn.disabled = false;
       updateSizeMeter();
       const totalPosts = platforms.reduce((sum, item) => sum + Number(item.posts || 0), 0);
+      const audit = report.diagnostics || null;
+      const auditSummary = audit
+        ? " Feed audit: " + fmt(audit.in_window_rows) + " rows in window; " +
+          fmt(audit.root_posts) + " root posts; " + fmt(audit.replies) + " replies; " +
+          fmt(audit.missing_app_rows) + " rows without app; " +
+          fmt(audit.invalid_metadata_rows) + " missing/invalid metadata; parent_author column " +
+          (audit.parent_author_column_available ? "available" : "unavailable") + ". " +
+          "Platform root/reply breakdown: " +
+          (audit.platforms || []).map(item =>
+            String(item.name || "Platform") + " " + fmt(item.root_posts) + "/" + fmt(item.replies) +
+            (Number(item.unknown_parent_type || 0) ? "/" + fmt(item.unknown_parent_type) + " unknown" : "")
+          ).join("; ") + ". " +
+          "App IDs: " + (audit.apps || []).map(item =>
+            String(item.app || "unknown") + "=" + fmt(item.rows) +
+            " (" + fmt(item.root_posts) + " root, " + fmt(item.replies) + " replies)" +
+            (item.platform ? " → " + item.platform : " → unmatched")
+          ).join("; ") + ". " +
+          "Speem sample rows: " + ((audit.speem_samples || []).map(item =>
+            "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
+            " [" + String(item.content_type || "unknown") + "; app=" + String(item.app || "missing") + "]"
+          ).join("; ") || "none") + "."
+        : " Feed audit diagnostics were not returned by the Worker.";
       $("reportResultSummary").textContent = platforms.length + " active platforms · " +
         fmt(totalPosts) + " matched active posts · " + fmt(report.scanned_posts) +
-        " feed rows scanned · reporting period: " + dateTime(start) + " – " + dateTime(end) + ".";
+        " feed rows scanned · reporting period: " + dateTime(start) + " – " + dateTime(end) + "." +
+        auditSummary;
       setProgress(100, "Steem Platforms report generated. Review and edit the HTML before publishing.", "ok");
     } catch (error) {
       const messages = {
