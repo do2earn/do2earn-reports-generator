@@ -833,7 +833,11 @@
             String(item.app || "unknown") + "=" + fmt(item.rows) +
             " (" + fmt(item.root_posts) + " root, " + fmt(item.replies) + " replies)" +
             (item.platform ? " → " + item.platform : " → unmatched")
-          ).join("; ") + "."
+          ).join("; ") + ". " +
+          "Speem sample rows: " + ((audit.speem_samples || []).map(item =>
+            "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
+            " [" + String(item.content_type || "unknown") + "; app=" + String(item.app || "missing") + "]"
+          ).join("; ") || "none") + "."
         : " Feed audit diagnostics were not returned by the Worker.";
       $("reportResultSummary").textContent = platforms.length + " active platforms · " +
         fmt(totalPosts) + " matched active posts · " + fmt(report.scanned_posts) +
