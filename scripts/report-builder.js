@@ -681,6 +681,13 @@
       const items = parseList(value);
       return items.length ? items.map(item => "<span>" + esc(item) + "</span>").join("<br>") : "<span>—</span>";
     };
+    const renderFeatures = value => {
+      const items = parseList(value);
+      if (!items.length) return "<span>—</span>";
+      return "<div class='platform-feature-list'>" + items.map(item =>
+        "<div class='platform-feature-item'><span class='platform-feature-bullet' aria-hidden='true'></span><span>" + esc(item) + "</span></div>"
+      ).join("") + "</div>";
+    };
     const dateTime = value => new Date(value).toLocaleString("en-GB", {
       year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
     }) + " UTC";
@@ -761,7 +768,7 @@
           cell("Last 24 H. Posts", fmt(platform.posts), "text-align:center;") +
           cell("Last 24 H. Authors", fmt(platform.authors), "text-align:center;") +
           cell("Type", esc(platform.type || "—"), "text-align:center;") +
-          cell("Features", renderItems(platform.features), "text-align:left;") +
+          cell("Features", renderFeatures(platform.features), "text-align:left;") +
           cell("Developer(s)", renderItems(platform.developers), "text-align:left;") +
           cell("Curator(s)", renderItems(platform.curators), "text-align:left;") +
           "</tr>";
@@ -773,6 +780,9 @@
         ".platform-report-table{width:100%;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445}",
         ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
         ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
+        ".platform-feature-list{display:flex;flex-direction:column;gap:8px;min-width:0}",
+        ".platform-feature-item{display:flex;align-items:flex-start;gap:9px;min-width:0;line-height:1.45;overflow-wrap:anywhere}",
+        ".platform-feature-bullet{display:block;flex:0 0 11px;width:11px;height:11px;margin-top:4px;border-radius:50%;background:#2563eb}",
         ".platform-report-table td[data-label='Platform']{text-align:center;min-width:150px}",
         ".platform-report-table td[data-label='Platform'] strong{display:block;font-size:18px;font-weight:800;line-height:1.35;text-align:center}",
         ".platform-report-table td[data-label='Type']{text-align:center;min-width:90px}",
