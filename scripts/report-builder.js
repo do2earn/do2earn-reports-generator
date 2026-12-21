@@ -677,7 +677,8 @@
       if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
       const signed = await window.sgReportsSignPlatformRequest({ action: "generate", period_hours: 24 });
 
-      setProgress(12, "Admin signature prepared. Connecting to the SteemWorld feed…");
+      setProgress(18, "Admin signature prepared. Starting the 24-hour SteemWorld feed scan…");
+      setProgress(22, "Scanning SteemWorld posts and matching each post's app PID against the PIDs stored in D1…");
       const response = await fetch(API_BASE + "/api/admin/platform-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
