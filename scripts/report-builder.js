@@ -535,7 +535,7 @@
       const line = lines[i];
       // Preserve complete raw HTML blocks. The game table is wrapped in a
       // <div>, so treating only standalone <table> tags as raw HTML breaks it.
-      const blockStart = line.match(/^\s*<(div|table|center)\b/i);
+      const blockStart = line.match(/^\s*<(div|table|center|style)\b/i);
       if (blockStart) {
         flushParagraph(); flushTable();
         const tagName = blockStart[1].toLowerCase();
