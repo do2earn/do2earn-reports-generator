@@ -677,18 +677,46 @@
       if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
       const signed = await window.sgReportsSignPlatformRequest({ action: "generate", period_hours: 24 });
 
-      setProgress(18, "Admin signature prepared. Starting the 24-hour SteemWorld feed scan…");
-      setProgress(22, "Scanning SteemWorld posts and matching each post's app PID against the PIDs stored in D1…");
+      setProgress(4, "Admin signature prepared. Sending the signed request to the Steem Games Worker…");
       const response = await fetch(API_BASE + "/api/admin/platform-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({ username: "do2earn", payload: signed.payload, message: signed.message, signature: signed.signature })
       });
-      setProgress(68, "SteemWorld scan completed. Reading saved platform statistics and details from D1…");
-      const data = await response.json().catch(() => null);
-      if (!response.ok || data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) {
-        throw Error(data?.error || "PLATFORM_REPORT_REQUEST_FAILED");
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        throw Error(failure?.error || "PLATFORM_REPORT_REQUEST_FAILED");
+      }
+      if (!response.body?.getReader) throw Error("PLATFORM_REPORT_STREAM_UNAVAILABLE");
+
+      let buffer = "";
+      let data = null;
+      const decoder = new TextDecoder();
+      const reader = response.body.getReader();
+      const handleEvent = line => {
+        if (!line.trim()) return;
+        let event;
+        try { event = JSON.parse(line); } catch (_) { throw Error("PLATFORM_REPORT_STREAM_INVALID"); }
+        if (event.type === "progress") {
+          setProgress(Number(event.percent) || 0, String(event.stage || "Processing Steem Platforms report…"));
+        } else if (event.type === "error") {
+          throw Error(event.error || "PLATFORM_REPORT_REQUEST_FAILED");
+        } else if (event.type === "result") {
+          data = event;
+        }
+      };
+      while (true) {
+        const chunk = await reader.read();
+        buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+        const lines = buffer.split("\\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) handleEvent(line);
+        if (chunk.done) break;
+      }
+      if (buffer.trim()) handleEvent(buffer);
+      if (data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) {
+        throw Error("PLATFORM_REPORT_RESPONSE_INCOMPLETE");
       }
 
       const report = data.report;
