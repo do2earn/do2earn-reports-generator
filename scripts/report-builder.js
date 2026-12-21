@@ -862,7 +862,7 @@
             "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
             " [JSON: " + ((item.metadata_platforms || []).join(", ") || "—") +
             "; body: " + ((item.body_platforms || []).join(", ") || "—") +
-            (item.conflict ? "; conflict" : "") + "]"
+            (item.conflict ? "; method conflict" : "") + (item.ambiguous ? "; multiple platform signals" : "") + "]"
           ).join("; ") || "none") + "."
         : " Content PID audit was not returned by the Worker.";
       $("reportResultSummary").textContent = platforms.length + " active platforms · " +
