@@ -731,7 +731,7 @@
       if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("INVALID_REPORT_PERIOD");
       const dateLabel = end.toISOString().slice(0, 10);
 
-      setProgress(76, "Building the responsive HTML table from the saved database records…");
+      setProgress(90, "Building the responsive HTML table from the saved database records…");
       const rows = platforms.map((platform, index) => {
         const name = esc(platform.name || "Unnamed platform");
         const url = typeof platform.url === "string" && /^https:\/\/\//i.test(platform.url) ? platform.url : "";
@@ -774,9 +774,9 @@
         "</div>"
       ].join("\n");
 
-      setProgress(84, "Preparing the report content and selected language…");
+      setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
-        setProgress(84 + Math.round(done / Math.max(1, total) * 12), "Translating report text (" + done + "/" + total + ")…")
+        setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
       );
       titleBox.value = "🌐 Steem Platforms | 24-Hour Activity Report | " + dateLabel;
       editor.value = optimizeReportHtml(translatedHtml);
