@@ -575,7 +575,8 @@
     }
     const rendered = /<(?:div|p|h[1-6]|table|hr)\b/i.test(content) ? content : markdownToHtml(content);
     previewTab.document.open();
-    const previewModeName = window.sgReportsActiveReportMode === "steemPlatforms" ? "Steem Platforms" : "Steem Games";\n    previewTab.document.write("<!doctype html><html lang='"+(reportLanguage?.value||"en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+previewModeName+" Report Preview</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;color:#263445;line-height:1.65}body{padding:0 20px 30px}.toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;margin:0 -20px 22px;background:#14243b;color:#fff;box-shadow:0 2px 10px #0002}.toolbar button{border:0;border-radius:8px;padding:9px 15px;background:#fff;color:#14243b;font-weight:700;cursor:pointer}.report{max-width:1100px;margin:0 auto}.report h1,.report h2{color:#17365d}.report p{margin:0 0 18px;text-align:justify}.report a{color:#175bb5}.table-wrap{width:100%;overflow-x:auto;margin:14px 0 22px}table{border-collapse:collapse;width:100%;table-layout:auto;font-size:12px;font-weight:700}th,td{border:1px solid #cbd5e1;padding:7px 6px;text-align:center;vertical-align:middle;font-weight:700}th{background:#eaf0f7}.sg-games-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.sg-games-table{width:auto;max-width:100%;min-width:0;margin:0 auto;table-layout:auto;white-space:nowrap}.sg-games-table th,.sg-games-table td{white-space:nowrap;overflow-wrap:normal;word-break:normal;padding:4px 5px}.sg-games-table td img{display:block!important;width:144px!important;height:96px!important;max-width:144px!important;min-width:0!important;object-fit:contain!important;vertical-align:middle;margin-left:auto!important;margin-right:auto!important}.sg-games-table td a{white-space:nowrap}.sg-games-table td strong{font-size:20px}li{margin:4px 0}hr{border:0;border-top:1px solid #dce5ef;margin:18px 0}.report .sg-games-table-wrap{margin:14px 0 22px}.report p[style*='font-size:11px']{font-size:11px!important}@media(max-width:600px){body{padding-left:12px;padding-right:12px}.toolbar{margin-left:-12px;margin-right:-12px}}</style></head><body><header class='toolbar'><strong>"+previewModeName+" · Report Preview</strong><button id='closePreview' type='button'>✕ Close Preview</button></header><main class='report'>" + rendered + "</main></body></html>");
+    const previewModeName = window.sgReportsActiveReportMode === "steemPlatforms" ? "Steem Platforms" : "Steem Games";
+    previewTab.document.write("<!doctype html><html lang='"+(reportLanguage?.value||"en")+"'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+previewModeName+" Report Preview</title><style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;color:#263445;line-height:1.65}body{padding:0 20px 30px}.toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;margin:0 -20px 22px;background:#14243b;color:#fff;box-shadow:0 2px 10px #0002}.toolbar button{border:0;border-radius:8px;padding:9px 15px;background:#fff;color:#14243b;font-weight:700;cursor:pointer}.report{max-width:1100px;margin:0 auto}.report h1,.report h2{color:#17365d}.report p{margin:0 0 18px;text-align:justify}.report a{color:#175bb5}.table-wrap{width:100%;overflow-x:auto;margin:14px 0 22px}table{border-collapse:collapse;width:100%;table-layout:auto;font-size:12px;font-weight:700}th,td{border:1px solid #cbd5e1;padding:7px 6px;text-align:center;vertical-align:middle;font-weight:700}th{background:#eaf0f7}.sg-games-table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.sg-games-table{width:auto;max-width:100%;min-width:0;margin:0 auto;table-layout:auto;white-space:nowrap}.sg-games-table th,.sg-games-table td{white-space:nowrap;overflow-wrap:normal;word-break:normal;padding:4px 5px}.sg-games-table td img{display:block!important;width:144px!important;height:96px!important;max-width:144px!important;min-width:0!important;object-fit:contain!important;vertical-align:middle;margin-left:auto!important;margin-right:auto!important}.sg-games-table td a{white-space:nowrap}.sg-games-table td strong{font-size:20px}li{margin:4px 0}hr{border:0;border-top:1px solid #dce5ef;margin:18px 0}.report .sg-games-table-wrap{margin:14px 0 22px}.report p[style*='font-size:11px']{font-size:11px!important}@media(max-width:600px){body{padding-left:12px;padding-right:12px}.toolbar{margin-left:-12px;margin-right:-12px}}</style></head><body><header class='toolbar'><strong>"+previewModeName+" · Report Preview</strong><button id='closePreview' type='button'>✕ Close Preview</button></header><main class='report'>" + rendered + "</main></body></html>");
     previewTab.document.close();
     previewTab.document.getElementById("closePreview").addEventListener("click",() => previewTab.close());
     previewTab.focus();
@@ -590,12 +591,15 @@
   }
 
   createBtn.addEventListener("click", async () => {
+    if (window.sgReportsActiveReportMode !== "steemGames") return;
     if (window.sgReportsIsAuthorized !== true) {
       reportStatus.textContent = "Access denied. Log in as @do2earn to create reports.";
       reportStatus.className = "status error";
       return;
     }
     createBtn.disabled = true;
+    setModeControlsDisabled(true);
+    $("reportProgressCard").hidden = false;
     $("reportEditorSection").hidden = true;
     editor.value = "";
     setProgress(5,"Connecting to the Steem Games database…");
@@ -621,19 +625,24 @@
       setProgress(progressBar.value,error.message || "Daily report generation failed.","error");
     } finally {
       createBtn.disabled = false;
+      setModeControlsDisabled(false);
     }
   });
 
 
   if (platformCreateBtn) platformCreateBtn.addEventListener("click", async () => {
+    if (window.sgReportsActiveReportMode !== "steemPlatforms") return;
     if (window.sgReportsIsAuthorized !== true) {
       $("platformReportStatus").textContent = "Access denied. Log in as @do2earn to create reports.";
       $("platformReportStatus").className = "status error";
       return;
     }
     platformCreateBtn.disabled = true;
+    setModeControlsDisabled(true);
+    $("reportProgressCard").hidden = false;
     $("platformReportStatus").textContent = "Preparing a signed report request…";
     $("platformReportStatus").className = "status";
+    setProgress(3, "Preparing a signed Steem Platforms report request…");
     $("reportEditorSection").hidden = true;
     try {
       if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
@@ -717,6 +726,7 @@
       setProgress(progressBar.value, message, "error");
     } finally {
       platformCreateBtn.disabled = false;
+      setModeControlsDisabled(false);
       const signingKey = $("platformSigningKey");
       if (signingKey) signingKey.value = "";
     }
