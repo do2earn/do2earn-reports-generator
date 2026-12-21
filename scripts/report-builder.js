@@ -115,7 +115,10 @@
       }
     });
     await Promise.all(workers);
-    const preservedStyles = Array.from(parsed.head.querySelectorAll("style"))\n      .map(style => style.outerHTML)\n      .join("\\n");\n    return coverPrefix + (preservedStyles ? preservedStyles + "\\n" : "") + parsed.body.innerHTML;
+    const preservedStyles = Array.from(parsed.head.querySelectorAll("style"))
+      .map(style => style.outerHTML)
+      .join("\n");
+    return coverPrefix + (preservedStyles ? preservedStyles + "\n" : "") + parsed.body.innerHTML;
   }
 
   function setProgress(percent, label, type = "") {
