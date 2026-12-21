@@ -87,9 +87,9 @@
   async function translateReportHtml(markdown,target,games,onProgress){
     // Keep the Steem cover placeholder as the exact first report line.
     // Remove it before HTML parsing/translation, then restore it unchanged.
-    const coverPattern = /^!\[Image cover\]\(\)\s*/;
+    const coverPattern = /^!\[image cover\]\(\)\s*/i;
     const hasCoverMarker = coverPattern.test(markdown);
-    const coverPrefix = hasCoverMarker ? "![Image cover]()\n\n" : "";
+    const coverPrefix = hasCoverMarker ? "![image cover]()\n\n" : "";
     const translatableMarkdown = hasCoverMarker ? markdown.replace(coverPattern,"") : markdown;
     if(target==="en")return coverPrefix + markdownToHtml(translatableMarkdown);
     const parsed=new DOMParser().parseFromString(markdownToHtml(translatableMarkdown),"text/html");
@@ -746,18 +746,21 @@
       setProgress(90, "Building the responsive HTML table from the saved database records…");
       const rows = platforms.map((platform, index) => {
         const name = esc(platform.name || "Unnamed platform");
-        const url = typeof platform.url === "string" && /^https:\/\/\//i.test(platform.url) ? platform.url : "";
+        const url = typeof platform.url === "string" && /^https:\/\//i.test(platform.url) ? platform.url : "";
         const logo = platformLogoUrl(platform.logo);
-        const platformContent = (logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' loading='lazy' style='width:42px;height:42px;object-fit:contain;vertical-align:middle;margin-right:8px;'>" : "") + "<strong>" + name + "</strong>";
+        const platformContent = "<span style='display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;'>" +
+          (logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' loading='lazy' style='display:block;width:42px;height:42px;object-fit:contain;margin:0 auto;'>" : "") +
+          "<strong>" + name + "</strong></span>";
         const linkedPlatform = url
-          ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:inline-flex;align-items:center;gap:7px;color:#175bb5;text-decoration:none;'>" + platformContent + "</a>"
+          ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:inline-flex;flex-direction:column;align-items:center;justify-content:center;color:#175bb5;text-decoration:none;'>" + platformContent + "</a>"
           : platformContent;
         const cell = (label, content, extra = "") => "<td data-label='" + label + "' style='padding:8px;border:1px solid #cbd5e1;" + extra + "'>" + content + "</td>";
         return "<tr>" +
           cell("Rank", String(index + 1), "text-align:center;") +
-          cell("Platform", linkedPlatform, "text-align:left;") +
+          cell("Platform", linkedPlatform, "text-align:center;min-width:150px;") +
           cell("Last 24 H. Posts", fmt(platform.posts), "text-align:center;") +
           cell("Last 24 H. Authors", fmt(platform.authors), "text-align:center;") +
+          cell("Type", esc(platform.type || "—"), "text-align:center;") +
           cell("Features", renderItems(platform.features), "text-align:left;") +
           cell("Developer(s)", renderItems(platform.developers), "text-align:left;") +
           cell("Curator(s)", renderItems(platform.curators), "text-align:left;") +
@@ -770,27 +773,32 @@
         ".platform-report-table{width:100%;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445}",
         ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
         ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
-        ".platform-report-table td[data-label='Platform'] strong{font-size:16px;font-weight:800;line-height:1.35}",
+        ".platform-report-table td[data-label='Platform']{text-align:center;min-width:150px}",
+        ".platform-report-table td[data-label='Platform'] strong{display:block;font-size:18px;font-weight:800;line-height:1.35;text-align:center}",
+        ".platform-report-table td[data-label='Type']{text-align:center;min-width:90px}",
         ".platform-report-table img{max-width:42px}",
-        "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1050px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:170px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",
+        "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1160px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:150px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",
         "</style>",
         "<div style='max-width:1100px;margin:0 auto;color:#263445;font-family:Arial,sans-serif;line-height:1.6;'>",
-        "<h2 style='text-align:center;'>🌐 Steem Platforms · 24-Hour Activity Report</h2>",
+        "<div style='margin:16px 0 18px;padding:16px 18px;background:#e8f4ff;border:1px solid #b9dcf5;border-radius:12px;color:#20364d;'>",
+        "<h3 style='margin:0 0 10px;color:#174b78;font-size:18px;line-height:1.35;'>What is a Steem Platform?</h3>",
+        "<p style='margin:0 0 10px;text-align:left;'>A Steem platform is a web-based or native application—whether general-purpose or specialized—that allows a user (a creator) to produce and publish content, such as text, images, and videos, on the Steem blockchain.</p>",
+        "<p style='margin:0;text-align:left;'>Steem platforms offer a variety of standard features for creating and publishing content on the Steem blockchain; developers adapt and expand upon these features within their respective platforms to suit the specific needs of their users.</p>",
+        "</div>",
         "<div class='platform-report-wrap'><table class='platform-report-table'><thead><tr>",
-        "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
+        "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Type</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
         "<p><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
-        "<p style='text-align:center;font-size:12px;color:#667085;'>Generated by Do2Earn Reports Generator · @do2earn</p>",
+        "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>",
         "</div>"
       ].join("\n");
-
       setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
         setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
       );
-      titleBox.value = "🌐 Steem Platforms | 24-Hour Activity Report | " + dateLabel;
+      titleBox.value = "🌐 Steem Platforms | 📄Statistical Report | 📆 " + dateLabel;
       editor.value = optimizeReportHtml(translatedHtml);
-      tagsBox.value = "#steemplatforms #steem #do2earn";
+      tagsBox.value = "#steemit #steempro #steemx #speem #steemone #steemspace #cur8 #blazedit #worldbites #sp-sreport";
       $("reportEditorSection").hidden = false;
       copyBtn.disabled = utf8Bytes(editor.value) > MAX_BYTES;
       previewBtn.disabled = false;
