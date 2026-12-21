@@ -1,0 +1,47 @@
+name: Validate Do2Earn Reports Generator
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "assets/js/steem-auth.js"
+      - "scripts/report-builder.js"
+      - ".github/workflows/validate-report-generator.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check report builder syntax
+        run: node --check scripts/report-builder.js
+      - name: Check authentication module syntax
+        run: node --input-type=module --check < assets/js/steem-auth.js
+      - name: Check inline module script syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">([\s\S]*?)</script>', html)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline module script, found {len(scripts)}")
+          subprocess.run(
+              ["node", "--input-type=module", "--check"],
+              input=scripts[0],
+              text=True,
+              check=True,
+          )
+          PY
