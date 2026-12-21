@@ -785,6 +785,7 @@
         ".platform-feature-bullet{display:block;flex:0 0 11px;width:11px;height:11px;margin-top:4px;border-radius:50%;background:#2563eb}",
         ".platform-report-table td[data-label='Platform']{text-align:center;min-width:150px}",
         ".platform-report-table td[data-label='Platform'] strong{display:block;font-size:18px;font-weight:800;line-height:1.35;text-align:center}",
+        ".platform-report-table td[data-label='Last 24 H. Posts'],.platform-report-table td[data-label='Last 24 H. Authors']{font-size:26px;font-weight:700;line-height:1.2;text-align:center}",
         ".platform-report-table td[data-label='Type']{text-align:center;min-width:90px}",
         ".platform-report-table img{max-width:84px}",
         "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1160px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:150px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",
