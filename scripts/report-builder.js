@@ -837,7 +837,14 @@
           "Speem sample rows: " + ((audit.speem_samples || []).map(item =>
             "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
             " [" + String(item.content_type || "unknown") + "; app=" + String(item.app || "missing") + "]"
-          ).join("; ") || "none") + "."
+          ).join("; ") || "none") + ". " +
+          (audit.reference_speem_post
+            ? "Reference Speem post (@aviral123): " + String(audit.reference_speem_post.status || "unknown") +
+              (audit.reference_speem_post.created ? "; created " + String(audit.reference_speem_post.created) : "") +
+              (audit.reference_speem_post.app ? "; app=" + String(audit.reference_speem_post.app) : "") +
+              (audit.reference_speem_post.in_reporting_window === true ? "; inside 24h window" : audit.reference_speem_post.in_reporting_window === false ? "; outside 24h window" : "") +
+              (audit.reference_speem_post.present_in_active_feed_samples === true ? "; present in feed sample" : audit.reference_speem_post.present_in_active_feed_samples === false ? "; not in feed sample" : "") + "."
+            : "Reference Speem post audit unavailable.")
         : " Feed audit diagnostics were not returned by the Worker.";
       $("reportResultSummary").textContent = platforms.length + " active platforms · " +
         fmt(totalPosts) + " matched active posts · " + fmt(report.scanned_posts) +
