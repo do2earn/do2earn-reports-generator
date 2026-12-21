@@ -780,6 +780,8 @@
         ".platform-report-table{width:100%;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445}",
         ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
         ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
+        ".platform-report-table tbody tr:nth-child(even) td{background:#eff8ff}",
+        ".platform-report-table tbody tr:hover td{background:#e0f2fe}",
         ".platform-feature-list{display:flex;flex-direction:column;gap:0;min-width:0}",
         ".platform-feature-item{display:flex;align-items:flex-start;gap:5px;min-width:0;line-height:1.05;overflow-wrap:anywhere}",
         ".platform-feature-bullet{display:block;flex:0 0 8px;width:8px;height:8px;margin-top:3px;border-radius:50%;background:#2563eb}",
