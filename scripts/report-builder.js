@@ -843,7 +843,13 @@
               (audit.reference_speem_post.created ? "; created " + String(audit.reference_speem_post.created) : "") +
               (audit.reference_speem_post.app ? "; app=" + String(audit.reference_speem_post.app) : "") +
               (audit.reference_speem_post.in_reporting_window === true ? "; inside 24h window" : audit.reference_speem_post.in_reporting_window === false ? "; outside 24h window" : "") +
-              (audit.reference_speem_post.present_in_active_feed === true ? "; present in active feed" : audit.reference_speem_post.present_in_active_feed === false ? "; not present in active feed" : "") + "."
+              (audit.reference_speem_post.present_in_active_feed === true ? "; present in active feed" : audit.reference_speem_post.present_in_active_feed === false ? "; not present in active feed" : "") +
+              (audit.reference_speem_post.present_in_content_scan === true ? "; found in created-post scan" : audit.reference_speem_post.present_in_content_scan === false ? "; not found in created-post scan" : "") +
+              (audit.reference_speem_post.content_scan_attribution
+                ? "; content attribution=" + String(audit.reference_speem_post.content_scan_attribution.attribution_status || "unknown") +
+                  "; JSON signals=" + ((audit.reference_speem_post.content_scan_attribution.metadata_platforms || []).join(", ") || "—") +
+                  "; body signals=" + ((audit.reference_speem_post.content_scan_attribution.body_platforms || []).join(", ") || "—")
+                : "") + "."
             : "Reference Speem post audit unavailable.")
         : " Feed audit diagnostics were not returned by the Worker.";
       const attribution = audit.content_attribution || null;
@@ -861,11 +867,18 @@
           fmt(contentAudit.in_window_rows) + " posts in window from " + String(contentAudit.source || "unknown") +
           "; " + (contentAudit.complete_24h_scan ? "24-hour scan complete" : "24-hour scan incomplete") +
           "; pages=" + fmt(contentAudit.pages) + "; scanned=" + fmt(contentAudit.scanned_rows) + ". " +
+          "Content attribution categories: " +
+          "attributed=" + fmt(contentAudit.attribution_summary?.attributed) +
+          ", conflicts=" + fmt(contentAudit.attribution_summary?.conflicts) +
+          ", ambiguous=" + fmt(contentAudit.attribution_summary?.ambiguous) +
+          ", unmatched=" + fmt(contentAudit.attribution_summary?.unmatched) + ". " +
           "Per-platform metadata/body/combined matches: " +
           (contentAudit.platforms || []).map(item =>
             String(item.platform || "Platform") + " " + fmt(item.metadata_matches) + "/" +
             fmt(item.body_matches) + "/" + fmt(item.combined_matches) +
-            (Number(item.conflicts || 0) ? " (" + fmt(item.conflicts) + " conflicts)" : "")
+            (Number(item.conflicts || 0) ? " (" + fmt(item.conflicts) + " conflicts)" : "") +
+            (Number(item.ambiguous || 0) ? " (" + fmt(item.ambiguous) + " ambiguous)" : "") +
+            (Number(item.attributed || 0) ? " (" + fmt(item.attributed) + " attributable)" : "")
           ).join("; ") + ". " +
           "Content match examples: " + ((contentAudit.examples || []).map(item =>
             "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
@@ -875,9 +888,17 @@
           ).join("; ") || "none") + "."
         : " Content PID audit was not returned by the Worker.";
       $("reportResultSummary").textContent = platforms.length + " active platforms · " +
-        fmt(totalPosts) + " matched active posts · " + fmt(report.scanned_posts) +
-        " feed rows scanned · reporting period: " + dateTime(start) + " – " + dateTime(end) + "." +
-        auditSummary + contentAuditSummary;
+        fmt(totalPosts) + " matched unique posts · " + fmt(report.scanned_posts) +
+        " active-feed rows scanned · coverage: " + String(report.coverage || "active feed") +
+        " · reporting period: " + dateTime(start) + " – " + dateTime(end) + "." +
+        auditSummary + attributionSummary +
+        (attribution && attribution.supplemental_scan_applied
+          ? " Supplemental created-post scan added " + fmt(attribution.supplemental_posts_added) +
+            " unique posts; excluded " + fmt(attribution.supplemental_conflicts_excluded) +
+            " conflicts, " + fmt(attribution.supplemental_ambiguous_excluded) +
+            " ambiguous and " + fmt(attribution.supplemental_unmatched) + " unmatched rows."
+          : " Supplemental created-post scan was not applied; active-feed counts only.") +
+        contentAuditSummary;
       setProgress(100, "Steem Platforms report generated. Review and edit the HTML before publishing.", "ok");
     } catch (error) {
       const messages = {
