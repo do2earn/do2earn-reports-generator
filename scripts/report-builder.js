@@ -768,7 +768,7 @@
         ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
         ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
         ".platform-report-table img{max-width:42px}",
-        "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1050px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:170px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",,
+        "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1050px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:170px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",
         "</style>",
         "<div style='max-width:1100px;margin:0 auto;color:#263445;font-family:Arial,sans-serif;line-height:1.6;'>",
         "<h2 style='text-align:center;'>🌐 Steem Platforms · 24-Hour Activity Report</h2>",
