@@ -637,63 +637,146 @@
       $("platformReportStatus").className = "status error";
       return;
     }
+
     platformCreateBtn.disabled = true;
     setModeControlsDisabled(true);
     $("reportProgressCard").hidden = false;
-    $("platformReportStatus").textContent = "Preparing a signed report request…";
-    $("platformReportStatus").className = "status";
-    setProgress(3, "Preparing a signed Steem Platforms report request…");
     $("reportEditorSection").hidden = true;
+    editor.value = "";
+    titleBox.value = "";
+    tagsBox.value = "";
+    $("reportResultSummary").textContent = "";
+    setProgress(3, "Preparing the signed Steem Platforms report request…");
+
+    const parseList = value => {
+      if (Array.isArray(value)) return value.map(item => String(item ?? "").trim()).filter(Boolean);
+      if (typeof value !== "string" || !value.trim()) return [];
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed.map(item => String(item ?? "").trim()).filter(Boolean);
+      } catch (_) {}
+      return value.split(/[\n,;]+/).map(item => item.trim()).filter(Boolean);
+    };
+    const platformLogoUrl = value => {
+      const logo = String(value || "").trim();
+      if (!logo) return "";
+      if (/^https:\/\/\//i.test(logo)) return logo;
+      const file = logo.replace(/^.*[\\/]/, "");
+      if (!/^[a-z0-9._-]+$/i.test(file)) return "";
+      return new URL("assets/platforms-logos/" + encodeURIComponent(file), window.location.href).href;
+    };
+    const renderItems = value => {
+      const items = parseList(value);
+      return items.length ? items.map(item => "<span>" + esc(item) + "</span>").join("<br>") : "<span>—</span>";
+    };
+    const dateTime = value => new Date(value).toLocaleString("en-GB", {
+      year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
+    }) + " UTC";
+
     try {
       if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
       const signed = await window.sgReportsSignPlatformRequest({ action: "generate", period_hours: 24 });
-      $("platformReportStatus").textContent = "Signature verified locally. Scanning the SteemWorld active-post feed…";
+
+      setProgress(4, "Admin signature prepared. Sending the signed request to the Steem Games Worker…");
       const response = await fetch(API_BASE + "/api/admin/platform-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({ username: "do2earn", payload: signed.payload, message: signed.message, signature: signed.signature })
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) {
-        throw Error(data?.error || "PLATFORM_REPORT_REQUEST_FAILED");
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null);
+        throw Error(failure?.error || "PLATFORM_REPORT_REQUEST_FAILED");
       }
+      if (!response.body?.getReader) throw Error("PLATFORM_REPORT_STREAM_UNAVAILABLE");
+
+      let buffer = "";
+      let data = null;
+      const decoder = new TextDecoder();
+      const reader = response.body.getReader();
+      const handleEvent = line => {
+        if (!line.trim()) return;
+        let event;
+        try { event = JSON.parse(line); } catch (_) { throw Error("PLATFORM_REPORT_STREAM_INVALID"); }
+        if (event.type === "progress") {
+          setProgress(Number(event.percent) || 0, String(event.stage || "Processing Steem Platforms report…"));
+        } else if (event.type === "error") {
+          throw Error(event.error || "PLATFORM_REPORT_REQUEST_FAILED");
+        } else if (event.type === "result") {
+          data = event;
+        }
+      };
+      while (true) {
+        const chunk = await reader.read();
+        buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) handleEvent(line);
+        if (chunk.done) break;
+      }
+      if (buffer.trim()) handleEvent(buffer);
+      if (data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) {
+        throw Error("PLATFORM_REPORT_RESPONSE_INCOMPLETE");
+      }
+
       const report = data.report;
+      const platforms = report.platforms.slice().sort((a, b) =>
+        Number(b.posts || 0) - Number(a.posts || 0) ||
+        String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })
+      );
+      if (!platforms.length) throw Error("NO_ACTIVE_PLATFORMS");
       const language = reportLanguage?.value || "en";
       const start = new Date(report.period_start);
       const end = new Date(report.period_end);
+      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("INVALID_REPORT_PERIOD");
       const dateLabel = end.toISOString().slice(0, 10);
-      const dateTime = value => new Date(value).toLocaleString("en-GB", {
-        year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
-      }) + " UTC";
-      const rows = report.platforms.map((platform, index) => {
+
+      setProgress(90, "Building the responsive HTML table from the saved database records…");
+      const rows = platforms.map((platform, index) => {
         const name = esc(platform.name || "Unnamed platform");
-        const url = typeof platform.url === "string" && /^https:\/\//i.test(platform.url) ? platform.url : "";
-        const platformName = url
-          ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer'>" + name + "</a>"
-          : name;
-        return "<tr><td style='padding:8px;border:1px solid #cbd5e1;text-align:center;'>" + (index + 1) +
-          "</td><td style='padding:8px;border:1px solid #cbd5e1;'>" + platformName +
-          "</td><td style='padding:8px;border:1px solid #cbd5e1;text-align:center;'>" + fmt(platform.posts) +
-          "</td><td style='padding:8px;border:1px solid #cbd5e1;text-align:center;'>" + fmt(platform.authors) + "</td></tr>";
+        const url = typeof platform.url === "string" && /^https:\/\/\//i.test(platform.url) ? platform.url : "";
+        const logo = platformLogoUrl(platform.logo);
+        const platformContent = (logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' loading='lazy' style='width:42px;height:42px;object-fit:contain;vertical-align:middle;margin-right:8px;'>" : "") + "<strong>" + name + "</strong>";
+        const linkedPlatform = url
+          ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:inline-flex;align-items:center;gap:7px;color:#175bb5;text-decoration:none;'>" + platformContent + "</a>"
+          : platformContent;
+        const cell = (label, content, extra = "") => "<td data-label='" + label + "' style='padding:8px;border:1px solid #cbd5e1;" + extra + "'>" + content + "</td>";
+        return "<tr>" +
+          cell("Rank", String(index + 1), "text-align:center;") +
+          cell("Platform", linkedPlatform, "text-align:left;") +
+          cell("Last 24 H. Posts", fmt(platform.posts), "text-align:center;") +
+          cell("Last 24 H. Authors", fmt(platform.authors), "text-align:center;") +
+          cell("Features", renderItems(platform.features), "text-align:left;") +
+          cell("Developer(s)", renderItems(platform.developers), "text-align:left;") +
+          cell("Curator(s)", renderItems(platform.curators), "text-align:left;") +
+          "</tr>";
       }).join("");
+
       const reportHtml = [
-        "<div style='max-width:900px;margin:0 auto;color:#263445;font-family:Arial,sans-serif;line-height:1.7;'>",
+        "<style>",
+        ".platform-report-wrap{width:100%;overflow-x:auto;margin:16px 0;-webkit-overflow-scrolling:touch}",
+        ".platform-report-table{width:100%;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445}",
+        ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
+        ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
+        ".platform-report-table img{max-width:42px}",
+        "@media(max-width:680px){.platform-report-table,.platform-report-table tbody,.platform-report-table tr,.platform-report-table td{display:block;width:100%}.platform-report-table thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.platform-report-table tr{margin:0 0 13px;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff}.platform-report-table td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 10px!important;border:0!important;border-bottom:1px solid #e5e7eb!important;text-align:right!important}.platform-report-table td:last-child{border-bottom:0!important}.platform-report-table td:before{content:attr(data-label);flex:0 0 42%;font-weight:700;text-align:left;color:#475569}.platform-report-table td[data-label='Platform']{justify-content:flex-start}.platform-report-table td[data-label='Platform']:before{flex-basis:30%}.platform-report-table td[data-label='Platform'] a{flex:1;min-width:0;flex-wrap:wrap}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{text-align:left!important}.platform-report-table td[data-label='Features'] span,.platform-report-table td[data-label='Developer(s)'] span,.platform-report-table td[data-label='Curator(s)'] span{text-align:right}}",
+        "</style>",
+        "<div style='max-width:1100px;margin:0 auto;color:#263445;font-family:Arial,sans-serif;line-height:1.6;'>",
         "<h2 style='text-align:center;'>🌐 Steem Platforms · 24-Hour Activity Report</h2>",
         "<p><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
-        "<div style='overflow-x:auto;margin:14px 0;'><table style='width:100%;border-collapse:collapse;font-size:14px;'><thead><tr>",
-        "<th style='padding:8px;border:1px solid #cbd5e1;'>#</th><th style='padding:8px;border:1px solid #cbd5e1;'>Platform</th>",
-        "<th style='padding:8px;border:1px solid #cbd5e1;'>Posts</th><th style='padding:8px;border:1px solid #cbd5e1;'>Unique Authors</th>",
+        "<div class='platform-report-wrap'><table class='platform-report-table'><thead><tr>",
+        "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
         "<p><strong>Data source:</strong> SteemWorld active-post feed (<code>getActivePostsByCreated</code>).</p>",
-        "<p><strong>Coverage note:</strong> This report counts matching active posts only. It does not claim to include every public post.</p>",
+        "<p><strong>Coverage note:</strong> This report counts matching active posts only; it does not claim to include every public post.</p>",
         "<p><strong>Posts scanned:</strong> " + fmt(report.scanned_posts) + "</p>",
         "<p style='text-align:center;font-size:12px;color:#667085;'>Generated by Do2Earn Reports Generator · @do2earn</p>",
         "</div>"
       ].join("\n");
-      setProgress(68, "Preparing the Steem Platforms report…");
+
+      setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
-        setProgress(68 + Math.round(done / Math.max(1, total) * 25), "Translating report text (" + done + "/" + total + ")…")
+        setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
       );
       titleBox.value = "🌐 Steem Platforms | 24-Hour Activity Report | " + dateLabel;
       editor.value = optimizeReportHtml(translatedHtml);
@@ -702,12 +785,10 @@
       copyBtn.disabled = utf8Bytes(editor.value) > MAX_BYTES;
       previewBtn.disabled = false;
       updateSizeMeter();
-      const totalPosts = report.platforms.reduce((sum, item) => sum + Number(item.posts || 0), 0);
-      $("reportResultSummary").textContent = report.platforms.length + " active platforms · " +
+      const totalPosts = platforms.reduce((sum, item) => sum + Number(item.posts || 0), 0);
+      $("reportResultSummary").textContent = platforms.length + " active platforms · " +
         fmt(totalPosts) + " matched active posts · " + fmt(report.scanned_posts) +
         " feed rows scanned · reporting period: " + dateTime(start) + " – " + dateTime(end) + ".";
-      $("platformReportStatus").textContent = "24-hour Steem Platforms report generated. Review the coverage note before publishing.";
-      $("platformReportStatus").className = "status ok";
       setProgress(100, "Steem Platforms report generated. Review and edit the HTML before publishing.", "ok");
     } catch (error) {
       const messages = {
@@ -718,11 +799,10 @@
         ADMIN_SIGNATURE_INVALID: "The Worker could not verify the @do2earn signature.",
         ADMIN_REQUEST_REPLAYED: "This signed request has already been used. Generate a new report request.",
         STEEMWORLD_SCAN_LIMIT_REACHED: "The feed scan reached its safety limit. No database statistics were changed.",
-        STEEMWORLD_INVALID_RESPONSE: "SteemWorld returned an invalid response. No database statistics were changed."
+        STEEMWORLD_INVALID_RESPONSE: "SteemWorld returned an invalid response. No database statistics were changed.",
+        PLATFORM_DATABASE_READBACK_INCOMPLETE: "The scan completed, but the saved platform records could not all be read back from D1."
       };
       const message = messages[error.message] || error.message || "Steem Platforms report generation failed.";
-      $("platformReportStatus").textContent = message;
-      $("platformReportStatus").className = "status error";
       setProgress(progressBar.value, message, "error");
     } finally {
       platformCreateBtn.disabled = false;
