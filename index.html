@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#ffffff">
-<title>Do2Earn Reports Generator | Steem Games</title>
+<title>Do2Earn Reports Generator | Steem Games &amp; Platforms</title>
 
 <style>
 :root{color-scheme:dark;--bg:#0b1422;--panel:#14243b;--line:#304765;--text:#eef5ff;--muted:#a9bad0;--accent:#65e6a6;--blue:#7bb8ff;--warn:#ffd27d}
@@ -43,7 +43,7 @@ progress::-webkit-progress-bar{background:#e5e7eb}progress::-webkit-progress-val
 <header class="brand"><div class="logo" aria-hidden="true">📊</div><div><h1>Do2Earn Reports Generator</h1><p>Tools for reporting activity across Steem platforms</p></div></header>
 
 <section class="card" id="loginCard">
-<h2>🔐 SG Admin Login</h2>
+<h2>🔐 Do2Earn Admin Login</h2>
 <p class="hint">Use the same authentication methods as the Steem Games website. Access is restricted to <strong>@do2earn</strong>.</p>
 <div class="field"><label for="username">Steem username</label><input id="username" value="do2earn" readonly aria-readonly="true" autocomplete="username"></div>
 <div id="loggedInAccount" hidden style="font-size:20px;font-weight:800;margin-top:12px;color:#157347">@do2earn</div>
@@ -68,7 +68,7 @@ progress::-webkit-progress-bar{background:#e5e7eb}progress::-webkit-progress-val
 
 <section class="card" id="platformsCard">
 <div class="section-step"><span class="step-number">2</span><h2>Steem Platforms</h2></div>
-<p class="hint">Active platforms configured in the shared Steem Platforms database. This list is read-only; report statistics are not calculated in this section.</p>
+<p class="hint">Active platforms and their 24-hour activity statistics from the shared Steem Platforms database. Generate a separate report for Steem Platforms below.</p>
 <div class="report-summary"><strong id="platformCount">—</strong><span class="small">active platforms</span></div>
 <div id="platformList" class="platform-list" aria-live="polite"><p class="small">Loading active platforms…</p></div>
 <div class="status" id="platformStatus" role="status" aria-live="polite">Connecting to the Steem Platforms API…</div>
@@ -78,8 +78,8 @@ progress::-webkit-progress-bar{background:#e5e7eb}progress::-webkit-progress-val
 </section>
 
 <section class="card" id="createReportCard">
-<div class="section-step"><span class="step-number">2</span><h2>Create Report</h2></div>
-<p class="hint">Generate today's report using the current active-game records in the Steem Games D1 database. Rankings, points, posts, dedicated tags, and developer accounts are loaded live from SG.</p>
+<div class="section-step"><span class="step-number">3</span><h2>Create Steem Games Report</h2></div>
+<p class="hint">Generate the Steem Games report independently using active-game records from the Steem Games D1 database. Rankings, points, posts, dedicated tags, and developer accounts are loaded live from SG.</p>
 <p class="period-range" id="selectedPeriodRange" aria-live="polite">Report date: UTC · Automatically set to today.</p>
 <p class="small" id="selectedApiStatus" aria-live="polite">Source: https://steemgames.do2earn.workers.dev/api/games · Read-only database access.</p>
 <div class="field" style="margin-top:12px"><label for="reportLanguage">Report Language</label><select id="reportLanguage"><option value="en" selected>English</option><option value="uk">Ukrainian (Українська)</option><option value="bn">Bengali (বাংলা)</option><option value="es">Spanish (Español)</option><option value="ko">Korean (한국어)</option><option value="zh-CN">Chinese (Simplified) · 简体中文</option></select></div>
@@ -93,7 +93,7 @@ progress::-webkit-progress-bar{background:#e5e7eb}progress::-webkit-progress-val
 </section>
 
 <section class="card" id="reportEditorSection" hidden>
-<div class="section-step"><span class="step-number">3</span><h2>Daily Report Editor &amp; Preview</h2></div>
+<div class="section-step"><span class="step-number">4</span><h2>Report Editor &amp; Preview</h2></div>
 <p class="hint">Review and edit the report content and tags before publishing it manually from @do2earn.</p>
 <div class="field editor-field" style="margin-bottom:12px"><div class="editor-field-heading"><label for="reportTitleBox">Report Title</label><button class="mini-copy-btn" id="copyTitleBtn" type="button" aria-label="Copy report title" title="Copy title">⧉</button></div><input id="reportTitleBox" type="text" value="" aria-label="Generated report title"></div>
 <div class="editor-field-heading"><label for="reportHtmlEditor" class="editor-label">Report Content (HTML)</label><button class="mini-copy-btn" id="copyEditorBtn" type="button" aria-label="Copy report content" title="Copy report content" disabled>⧉</button></div>
