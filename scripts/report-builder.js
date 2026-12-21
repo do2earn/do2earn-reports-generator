@@ -843,12 +843,16 @@
               (audit.reference_speem_post.created ? "; created " + String(audit.reference_speem_post.created) : "") +
               (audit.reference_speem_post.app ? "; app=" + String(audit.reference_speem_post.app) : "") +
               (audit.reference_speem_post.in_reporting_window === true ? "; inside 24h window" : audit.reference_speem_post.in_reporting_window === false ? "; outside 24h window" : "") +
-              (audit.reference_speem_post.present_in_active_feed === true ? "; present in active feed" : audit.reference_speem_post.present_in_active_feed === false ? "; not present in active feed" : "") +
+              (audit.reference_speem_post.present_in_active_feed === true ? "; present in active feed" : audit.reference_speem_post.present_in_active_feed === false ? "; absent from active feed" : "") +
+              (audit.reference_speem_post.present_with_speem_app === true ? "; active-feed app ID is Speem" : audit.reference_speem_post.present_with_speem_app === false ? "; active-feed app ID is not Speem" : "") +
               (audit.reference_speem_post.present_in_content_scan === true ? "; found in created-post scan" : audit.reference_speem_post.present_in_content_scan === false ? "; not found in created-post scan" : "") +
               (audit.reference_speem_post.content_scan_attribution
                 ? "; content attribution=" + String(audit.reference_speem_post.content_scan_attribution.attribution_status || "unknown") +
-                  "; JSON signals=" + ((audit.reference_speem_post.content_scan_attribution.metadata_platforms || []).join(", ") || "—") +
-                  "; body signals=" + ((audit.reference_speem_post.content_scan_attribution.body_platforms || []).join(", ") || "—")
+                  "; evidence=" + String(audit.reference_speem_post.content_scan_attribution.evidence_method || "none") +
+                  "; app signals=" + ((audit.reference_speem_post.content_scan_attribution.app_platforms || []).join(", ") || "—") +
+                  "; other JSON signals=" + ((audit.reference_speem_post.content_scan_attribution.metadata_platforms || []).join(", ") || "—") +
+                  "; body mentions=" + ((audit.reference_speem_post.content_scan_attribution.body_platforms || []).join(", ") || "—") +
+                  "; explicit publisher markers=" + ((audit.reference_speem_post.content_scan_attribution.body_publisher_platforms || []).join(", ") || "—")
                 : "") + "."
             : "Reference Speem post audit unavailable.")
         : " Feed audit diagnostics were not returned by the Worker.";
@@ -871,11 +875,15 @@
           "attributed=" + fmt(contentAudit.attribution_summary?.attributed) +
           ", conflicts=" + fmt(contentAudit.attribution_summary?.conflicts) +
           ", ambiguous=" + fmt(contentAudit.attribution_summary?.ambiguous) +
-          ", unmatched=" + fmt(contentAudit.attribution_summary?.unmatched) + ". " +
-          "Per-platform metadata/body/combined matches: " +
+          ", unmatched=" + fmt(contentAudit.attribution_summary?.unmatched) +
+          "; evidence sources: app=" + fmt(contentAudit.attribution_summary?.by_evidence?.json_metadata_app) +
+          ", explicit body publisher marker=" + fmt(contentAudit.attribution_summary?.by_evidence?.body_publisher_marker) +
+          ", other JSON metadata=" + fmt(contentAudit.attribution_summary?.by_evidence?.json_metadata_other) + ". " +
+          "Per-platform app/other-JSON/body-mention/explicit-marker/combined matches: " +
           (contentAudit.platforms || []).map(item =>
-            String(item.platform || "Platform") + " " + fmt(item.metadata_matches) + "/" +
-            fmt(item.body_matches) + "/" + fmt(item.combined_matches) +
+            String(item.platform || "Platform") + " " + fmt(item.app_matches) + "/" +
+            fmt(item.metadata_matches) + "/" + fmt(item.body_matches) + "/" +
+            fmt(item.body_publisher_matches) + "/" + fmt(item.combined_matches) +
             (Number(item.conflicts || 0) ? " (" + fmt(item.conflicts) + " conflicts)" : "") +
             (Number(item.ambiguous || 0) ? " (" + fmt(item.ambiguous) + " ambiguous)" : "") +
             (Number(item.attributed || 0) ? " (" + fmt(item.attributed) + " attributable)" : "")
@@ -883,7 +891,11 @@
           "Content match examples: " + ((contentAudit.examples || []).map(item =>
             "@" + String(item.author || "unknown") + "/" + String(item.permlink || "unknown") +
             " [JSON: " + ((item.metadata_platforms || []).join(", ") || "—") +
-            "; body: " + ((item.body_platforms || []).join(", ") || "—") +
+            "; app: " + ((item.app_platforms || []).join(", ") || "—") +
+            "; other JSON: " + ((item.metadata_platforms || []).join(", ") || "—") +
+            "; body mentions: " + ((item.body_platforms || []).join(", ") || "—") +
+            "; publisher marker: " + ((item.body_publisher_platforms || []).join(", ") || "—") +
+            "; evidence: " + String(item.evidence_method || "none") +
             (item.conflict ? "; method conflict" : "") + (item.ambiguous ? "; multiple platform signals" : "") + "]"
           ).join("; ") || "none") + "."
         : " Content PID audit was not returned by the Worker.";
@@ -896,7 +908,9 @@
           ? " Supplemental created-post scan added " + fmt(attribution.supplemental_posts_added) +
             " unique posts; excluded " + fmt(attribution.supplemental_conflicts_excluded) +
             " conflicts, " + fmt(attribution.supplemental_ambiguous_excluded) +
-            " ambiguous and " + fmt(attribution.supplemental_unmatched) + " unmatched rows."
+            " ambiguous and " + fmt(attribution.supplemental_unmatched) + " unmatched rows; created-scan/active-feed overlaps=" +
+            fmt(attribution.created_scan_feed_overlaps) + "; new candidates=" +
+            fmt(attribution.created_scan_new_candidates) + "."
           : " Supplemental created-post scan was not applied; active-feed counts only.") +
         contentAuditSummary;
       setProgress(100, "Steem Platforms report generated. Review and edit the HTML before publishing.", "ok");
