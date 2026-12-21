@@ -25,7 +25,7 @@ function buildAdminRequest(username,scope,payload){
   const payloadJson=JSON.stringify(payload);
   const payloadHex=bytesToHex(new TextEncoder().encode(payloadJson));
   const timestamp=Date.now(),nonce=crypto.randomUUID();
-  const message='Do2Earn Admin Request\\nAccount: '+accountName+'\\nScope: '+scope+'\\nTimestamp: '+timestamp+'\\nNonce: '+nonce+'\\nPayload: '+payloadHex;
+  const message='Do2Earn Admin Request\nAccount: '+accountName+'\nScope: '+scope+'\nTimestamp: '+timestamp+'\nNonce: '+nonce+'\nPayload: '+payloadHex;
   return {message,payloadJson,payloadHex};
 }
 function requestKeychainSignature(username,message){
