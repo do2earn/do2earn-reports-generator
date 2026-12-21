@@ -846,6 +846,15 @@
               (audit.reference_speem_post.present_in_active_feed === true ? "; present in active feed" : audit.reference_speem_post.present_in_active_feed === false ? "; not present in active feed" : "") + "."
             : "Reference Speem post audit unavailable.")
         : " Feed audit diagnostics were not returned by the Worker.";
+      const attribution = audit.content_attribution || null;
+      const attributionSummary = attribution
+        ? " Main report attribution: " + String(attribution.method || "combined PID signals") +
+          "; body column " + (attribution.body_signal_available ? "available" : "unavailable") +
+          "; conflicts excluded=" + fmt(attribution.conflicts_excluded) +
+          "; ambiguous rows excluded=" + fmt(attribution.ambiguous_rows_excluded) +
+          "; unmatched=" + fmt(attribution.unmatched_rows) +
+          "; duplicate rows skipped=" + fmt(attribution.duplicate_posts_skipped) + "."
+        : " Main report attribution diagnostics were not returned by the Worker.";
       const contentAudit = audit.content_signal_audit || null;
       const contentAuditSummary = contentAudit
         ? " Content PID audit (" + String(contentAudit.status || "unknown") + "): " +
