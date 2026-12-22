@@ -798,6 +798,7 @@
         "<p style='margin:0 0 10px;text-align:left;'>A Steem platform is a web-based or native application—whether general-purpose or specialized—that allows a user (a creator) to produce and publish content, such as text, images, and videos, on the Steem blockchain.</p>",
         "<p style='margin:0;text-align:left;'>Steem platforms offer a variety of standard features for creating and publishing content on the Steem blockchain; developers adapt and expand upon these features within their respective platforms to suit the specific needs of their users.</p>",
         "</div>",
+        "<h1 translate='no' style='margin:24px 0 16px;color:#174b78;font-size:32px;line-height:1.25;font-weight:800;text-align:center;'>Steem Platforms Statistics</h1>",
         "<div class='platform-report-wrap'><table class='platform-report-table'><thead><tr>",
         "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Type</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
