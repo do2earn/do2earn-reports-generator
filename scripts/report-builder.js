@@ -801,6 +801,9 @@
         "<div class='platform-report-wrap'><table class='platform-report-table'><thead><tr>",
         "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Type</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
+        "<section class='platform-analysis-card' style='margin:20px 0;padding:22px 24px;min-height:150px;background:#e8f4ff;border:1px solid #b9dcf5;border-radius:14px;color:#20364d;text-align:left;'>",
+        "<h2 translate='no' style='margin:0;color:#174b78;font-size:28px;line-height:1.25;font-weight:700;text-align:left;'>Steem Platforms Analysis</h2>",
+        "</section>",
         "<p><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
         "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>",
         "</div>"
