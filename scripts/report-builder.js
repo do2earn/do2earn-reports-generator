@@ -715,7 +715,7 @@
         while (true) {
           const chunk = await reader.read();
           buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
-          const lines = buffer.split("\\n");
+          const lines = buffer.split("\n");
           buffer = lines.pop() || "";
           for (const line of lines) handleEvent(line);
           if (chunk.done) break;
@@ -754,7 +754,7 @@
             td(renderItems(platform.developers),"text-align:left;min-width:160px;line-height:1.55;") +
             td(renderItems(platform.curators),"text-align:left;min-width:160px;line-height:1.55;") +
             "</tr>";
-        }).join("\\n");
+        }).join("\n");
 
         const reportHtml = [
           "![Image cover]()", "",
@@ -783,7 +783,7 @@
           "</div>", "",
           "<p style='margin:18px 0 8px;text-align:center;font-size:12px;line-height:1.7;'><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
           "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>"
-        ].join("\\n");
+        ].join("\n");
       setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
         setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
