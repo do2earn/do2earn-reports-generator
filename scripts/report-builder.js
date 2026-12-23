@@ -793,7 +793,7 @@
 
         const reportHtml = [
           "![Image cover]()", "",
-          "### Greetings to All Steemians!", "",
+          "### ✋ Greetings to All Steemians!", "",
           "<div style='border:2px solid #475569;border-radius:14px;background:#e8f4ff;padding:16px;margin:16px 0;color:#20364d;'>",
           "<h2 style='margin:0 0 10px;color:#174b78;font-size:20px;line-height:1.35;'>What is a Steem Platform?</h2>",
           "<p style='margin:0 0 10px;text-align:left;line-height:1.7;'>A Steem platform is a web-based or native application—whether general-purpose or specialized—that allows a user (a creator) to produce and publish content, such as text, images, and videos, on the Steem blockchain.</p>",
