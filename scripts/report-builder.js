@@ -761,7 +761,8 @@
         const linkedPlatform = url
           ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:inline-flex;flex-direction:column;align-items:center;justify-content:center;color:#175bb5;text-decoration:none;'>" + platformContent + "</a>"
           : platformContent;
-        const cell = (label, content, extra = "") => "<td data-label='" + label + "' style='padding:8px;border:1px solid #cbd5e1;" + extra + "'>" + content + "</td>";
+        const columnWidths = {"Rank":55,"Platform":160,"Last 24 H. Posts":95,"Last 24 H. Authors":105,"Type":120,"Features":210,"Developer(s)":205,"Curator(s)":205};
+        const cell = (label, content, extra = "") => "<td data-label='" + label + "' style='box-sizing:border-box;width:" + columnWidths[label] + "px;min-width:" + columnWidths[label] + "px;padding:8px;border:1px solid #cbd5e1;vertical-align:middle;white-space:normal;overflow-wrap:break-word;word-break:normal;" + extra + "'>" + content + "</td>";
         return "<tr>" +
           cell("Rank", String(index + 1), "text-align:center;") +
           cell("Platform", linkedPlatform, "text-align:center;min-width:150px;") +
@@ -799,8 +800,17 @@
         "<p style='margin:0;text-align:left;'>Steem platforms offer a variety of standard features for creating and publishing content on the Steem blockchain; developers adapt and expand upon these features within their respective platforms to suit the specific needs of their users.</p>",
         "</div>",
         "<h1 translate='no' style='margin:24px 0 16px;color:#174b78;font-size:32px;line-height:1.25;font-weight:800;text-align:center;'>📊 Steem Platforms Statistics</h1>",
-        "<div class='platform-report-wrap'><table class='platform-report-table'><thead><tr>",
-        "<th>Rank</th><th>Platform</th><th>Last 24 H. Posts</th><th>Last 24 H. Authors</th><th>Type</th><th>Features</th><th>Developer(s)</th><th>Curator(s)</th>",
+        "<div class='platform-report-wrap' style='display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:16px 0;'>" +
+        "<table class='platform-report-table' style='width:1160px;min-width:1160px;max-width:none;table-layout:fixed;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445;'>" +
+        "<thead><tr>",
+        "<th style='width:55px;min-width:55px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Rank</th>" +
+        "<th style='width:160px;min-width:160px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Platform</th>" +
+        "<th style='width:95px;min-width:95px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Last 24 H. Posts</th>" +
+        "<th style='width:105px;min-width:105px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Last 24 H. Authors</th>" +
+        "<th style='width:120px;min-width:120px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Type</th>" +
+        "<th style='width:210px;min-width:210px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Features</th>" +
+        "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Developer(s)</th>" +
+        "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
         "<section class='platform-analysis-card' style='margin:20px 0;padding:22px 24px;min-height:150px;background:#e8f4ff;border:1px solid #b9dcf5;border-radius:14px;color:#20364d;text-align:left;'>",
         "<h2 translate='no' style='margin:0;color:#174b78;font-size:28px;line-height:1.25;font-weight:700;text-align:left;'>Steem Platforms Analysis</h2>",
