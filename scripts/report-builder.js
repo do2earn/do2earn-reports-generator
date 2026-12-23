@@ -736,7 +736,7 @@
         setProgress(90, "Building the Steem Games-style HTML report…");
         const rows = platforms.map((platform,index) => {
           const name = esc(platform.name || "Unnamed platform");
-          const url = typeof platform.url === "string" && /^https:\\/\\//i.test(platform.url) ? platform.url : "";
+          const url = typeof platform.url === "string" && platform.url.trim().toLowerCase().startsWith("https://") ? platform.url.trim() : "";
           const logo = platformLogoUrl(platform.logo);
           const image = logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' width='84' height='84' style='display:block;width:84px;height:84px;max-width:84px;object-fit:contain;margin:0 auto 5px;'>" : "";
           const content = image + "<strong style='display:block;font-size:15px;line-height:1.35;text-align:center;'>" + name + "</strong>";
