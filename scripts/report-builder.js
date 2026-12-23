@@ -678,149 +678,112 @@
       return new URL("assets/platforms-logos/" + encodeURIComponent(file), window.location.href).href;
     };
     const renderItems = value => {
-      const items = parseList(value);
-      return items.length ? items.map(item => "<span>" + esc(item) + "</span>").join("<br>") : "<span>—</span>";
-    };
-    const renderFeatures = value => {
-      const items = parseList(value);
-      if (!items.length) return "<span>—</span>";
-      return "<div class='platform-feature-list'>" + items.map(item =>
-        "<div class='platform-feature-item'><span class='platform-feature-bullet' aria-hidden='true'></span><span>" + esc(item) + "</span></div>"
-      ).join("") + "</div>";
-    };
-    const dateTime = value => new Date(value).toLocaleString("en-GB", {
-      year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
-    }) + " UTC";
-
-    try {
-      if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
-      const signed = await window.sgReportsSignPlatformRequest({ action: "generate", period_hours: 24 });
-
-      setProgress(4, "Admin signature prepared. Sending the signed request to the Steem Games Worker…");
-      const response = await fetch(API_BASE + "/api/admin/platform-report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({ username: "do2earn", payload: signed.payload, message: signed.message, signature: signed.signature })
-      });
-      if (!response.ok) {
-        const failure = await response.json().catch(() => null);
-        throw Error(failure?.error || "PLATFORM_REPORT_REQUEST_FAILED");
-      }
-      if (!response.body?.getReader) throw Error("PLATFORM_REPORT_STREAM_UNAVAILABLE");
-
-      let buffer = "";
-      let data = null;
-      const decoder = new TextDecoder();
-      const reader = response.body.getReader();
-      const handleEvent = line => {
-        if (!line.trim()) return;
-        let event;
-        try { event = JSON.parse(line); } catch (_) { throw Error("PLATFORM_REPORT_STREAM_INVALID"); }
-        if (event.type === "progress") {
-          setProgress(Number(event.percent) || 0, String(event.stage || "Processing Steem Platforms report…"));
-        } else if (event.type === "error") {
-          throw Error(event.error || "PLATFORM_REPORT_REQUEST_FAILED");
-        } else if (event.type === "result") {
-          data = event;
-        }
+        const items = parseList(value);
+        return items.length ? items.map(item => "<span>" + esc(item) + "</span>").join("<br>") : "—";
       };
-      while (true) {
-        const chunk = await reader.read();
-        buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-        for (const line of lines) handleEvent(line);
-        if (chunk.done) break;
-      }
-      if (buffer.trim()) handleEvent(buffer);
-      if (data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) {
-        throw Error("PLATFORM_REPORT_RESPONSE_INCOMPLETE");
-      }
+      const renderFeatures = value => {
+        const items = parseList(value);
+        return items.length ? items.map(item => "• " + esc(item)).join("<br>") : "—";
+      };
+      const dateTime = value => new Date(value).toLocaleString("en-GB", {
+        year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "UTC"
+      });
 
-      const report = data.report;
-      const platforms = report.platforms.slice().sort((a, b) =>
-        Number(b.posts || 0) - Number(a.posts || 0) ||
-        String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })
-      );
-      if (!platforms.length) throw Error("NO_ACTIVE_PLATFORMS");
-      const language = reportLanguage?.value || "en";
-      const start = new Date(report.period_start);
-      const end = new Date(report.period_end);
-      if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("INVALID_REPORT_PERIOD");
-      const dateLabel = end.toISOString().slice(0, 10);
+      try {
+        if (typeof window.sgReportsSignPlatformRequest !== "function") throw Error("REPORT_SIGNING_UNAVAILABLE");
+        const signed = await window.sgReportsSignPlatformRequest({ action: "generate", period_hours: 24 });
+        setProgress(4, "Admin signature prepared. Sending the signed request to the Steem Games Worker…");
+        const response = await fetch(API_BASE + "/api/admin/platform-report", {
+          method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
+          body: JSON.stringify({ username: "do2earn", payload: signed.payload, message: signed.message, signature: signed.signature })
+        });
+        if (!response.ok) {
+          const failure = await response.json().catch(() => null);
+          throw Error(failure?.error || "PLATFORM_REPORT_REQUEST_FAILED");
+        }
+        if (!response.body?.getReader) throw Error("PLATFORM_REPORT_STREAM_UNAVAILABLE");
+        let buffer = "", data = null;
+        const decoder = new TextDecoder(), reader = response.body.getReader();
+        const handleEvent = line => {
+          if (!line.trim()) return;
+          let event;
+          try { event = JSON.parse(line); } catch (_) { throw Error("PLATFORM_REPORT_STREAM_INVALID"); }
+          if (event.type === "progress") setProgress(Number(event.percent) || 0, String(event.stage || "Processing Steem Platforms report…"));
+          else if (event.type === "error") throw Error(event.error || "PLATFORM_REPORT_REQUEST_FAILED");
+          else if (event.type === "result") data = event;
+        };
+        while (true) {
+          const chunk = await reader.read();
+          buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !chunk.done });
+          const lines = buffer.split("\\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) handleEvent(line);
+          if (chunk.done) break;
+        }
+        if (buffer.trim()) handleEvent(buffer);
+        if (data?.success !== true || !data?.report || !Array.isArray(data.report.platforms)) throw Error("PLATFORM_REPORT_RESPONSE_INCOMPLETE");
+        const report = data.report;
+        const platforms = report.platforms.slice().sort((a,b) =>
+          Number(b.posts || 0) - Number(a.posts || 0) ||
+          String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })
+        );
+        if (!platforms.length) throw Error("NO_ACTIVE_PLATFORMS");
+        const language = reportLanguage?.value || "en";
+        const start = new Date(report.period_start), end = new Date(report.period_end);
+        if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) throw Error("INVALID_REPORT_PERIOD");
+        const dateLabel = end.toISOString().slice(0,10);
 
-      setProgress(90, "Building the responsive HTML table from the saved database records…");
-      const rows = platforms.map((platform, index) => {
-        const name = esc(platform.name || "Unnamed platform");
-        const url = typeof platform.url === "string" && /^https:\/\//i.test(platform.url) ? platform.url : "";
-        const logo = platformLogoUrl(platform.logo);
-        const platformContent = "<span style='display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;'>" +
-          (logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' loading='lazy' style='display:block;width:84px;height:84px;object-fit:contain;margin:0 auto;'>" : "") +
-          "<strong>" + name + "</strong></span>";
-        const linkedPlatform = url
-          ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:inline-flex;flex-direction:column;align-items:center;justify-content:center;color:#175bb5;text-decoration:none;'>" + platformContent + "</a>"
-          : platformContent;
-        const columnWidths = {"Rank":55,"Platform":160,"Last 24 H. Posts":95,"Last 24 H. Authors":105,"Type":120,"Features":210,"Developer(s)":205,"Curator(s)":205};
-        const cell = (label, content, extra = "") => "<td data-label='" + label + "' style='box-sizing:border-box;width:" + columnWidths[label] + "px;min-width:" + columnWidths[label] + "px;padding:8px;border:1px solid #cbd5e1;vertical-align:middle;white-space:normal;overflow-wrap:break-word;word-break:normal;" + extra + "'>" + content + "</td>";
-        return "<tr>" +
-          cell("Rank", String(index + 1), "text-align:center;") +
-          cell("Platform", linkedPlatform, "text-align:center;min-width:150px;") +
-          cell("Last 24 H. Posts", fmt(platform.posts), "text-align:center;") +
-          cell("Last 24 H. Authors", fmt(platform.authors), "text-align:center;") +
-          cell("Type", esc(platform.type || "—"), "text-align:center;") +
-          cell("Features", renderFeatures(platform.features), "text-align:left;") +
-          cell("Developer(s)", renderItems(platform.developers), "text-align:left;") +
-          cell("Curator(s)", renderItems(platform.curators), "text-align:left;") +
-          "</tr>";
-      }).join("");
+        setProgress(90, "Building the Steem Games-style HTML report…");
+        const rows = platforms.map((platform,index) => {
+          const name = esc(platform.name || "Unnamed platform");
+          const url = typeof platform.url === "string" && /^https:\\/\\//i.test(platform.url) ? platform.url : "";
+          const logo = platformLogoUrl(platform.logo);
+          const image = logo ? "<img src='" + esc(logo) + "' alt='" + name + " logo' width='84' height='84' style='display:block;width:84px;height:84px;max-width:84px;object-fit:contain;margin:0 auto 5px;'>" : "";
+          const content = image + "<strong style='display:block;font-size:15px;line-height:1.35;text-align:center;'>" + name + "</strong>";
+          const platformCell = url
+            ? "<a href='" + esc(url) + "' target='_blank' rel='noopener noreferrer' style='display:block;color:#175bb5;text-decoration:none;text-align:center;'>" + content + "</a>"
+            : "<div style='text-align:center;'>" + content + "</div>";
+          const td = (value, extra = "") => "<td style='padding:7px 6px;border:1px solid #cbd5e1;text-align:center;vertical-align:middle;" + extra + "'>" + value + "</td>";
+          return "<tr>" +
+            td(String(index+1),"white-space:nowrap;") +
+            td(platformCell,"min-width:125px;") +
+            td("<strong style='font-size:17px;'>" + fmt(platform.posts) + "</strong>","white-space:nowrap;") +
+            td("<strong style='font-size:17px;'>" + fmt(platform.authors) + "</strong>","white-space:nowrap;") +
+            td(esc(platform.type || "—"),"min-width:105px;") +
+            td(renderFeatures(platform.features),"text-align:left;min-width:175px;line-height:1.55;") +
+            td(renderItems(platform.developers),"text-align:left;min-width:160px;line-height:1.55;") +
+            td(renderItems(platform.curators),"text-align:left;min-width:160px;line-height:1.55;") +
+            "</tr>";
+        }).join("\\n");
 
-      const reportHtml = [
-        "<style>",
-        ".platform-report-wrap{width:100%;overflow-x:auto;margin:16px 0;-webkit-overflow-scrolling:touch}",
-        ".platform-report-table{width:100%;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445}",
-        ".platform-report-table th{padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;vertical-align:middle}",
-        ".platform-report-table td{vertical-align:middle;overflow-wrap:anywhere}",
-        ".platform-report-table tbody tr:nth-child(even) td{background:#eff8ff}",
-        ".platform-report-table tbody tr:hover td{background:#e0f2fe}",
-        ".platform-feature-list{display:flex;flex-direction:column;gap:0;min-width:0}",
-        ".platform-feature-item{display:flex;align-items:flex-start;gap:5px;min-width:0;line-height:1.05;overflow-wrap:anywhere}",
-        ".platform-feature-bullet{display:block;flex:0 0 8px;width:8px;height:8px;margin-top:3px;border-radius:50%;background:#2563eb}",
-        ".platform-report-table td[data-label='Platform']{text-align:center;min-width:150px}",
-        ".platform-report-table td[data-label='Platform'] strong{display:block;font-size:18px;font-weight:800;line-height:1.35;text-align:center}",
-        ".platform-report-table td[data-label='Last 24 H. Posts'],.platform-report-table td[data-label='Last 24 H. Authors']{font-size:26px;font-weight:700;line-height:1.2;text-align:center}",
-        ".platform-report-table td[data-label='Type']{text-align:center;min-width:90px}",
-        ".platform-report-table img{max-width:84px}",
-        "@media(max-width:680px){.platform-report-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}.platform-report-table{width:max-content;min-width:1160px;table-layout:auto}.platform-report-table th{position:sticky;top:0;white-space:normal}.platform-report-table td{white-space:normal;overflow-wrap:anywhere}.platform-report-table td[data-label='Platform']{min-width:150px}.platform-report-table td[data-label='Features'],.platform-report-table td[data-label='Developer(s)'],.platform-report-table td[data-label='Curator(s)']{min-width:180px}}",
-        "</style>",
-        "<div style='max-width:1100px;margin:0 auto;color:#263445;font-family:Arial,sans-serif;line-height:1.6;'>",
-        "<div style='margin:16px 0 18px;padding:16px 18px;background:#e8f4ff;border:1px solid #b9dcf5;border-radius:12px;color:#20364d;'>",
-        "<h3 style='margin:0 0 10px;color:#174b78;font-size:18px;line-height:1.35;'>What is a Steem Platform?</h3>",
-        "<p style='margin:0 0 10px;text-align:left;'>A Steem platform is a web-based or native application—whether general-purpose or specialized—that allows a user (a creator) to produce and publish content, such as text, images, and videos, on the Steem blockchain.</p>",
-        "<p style='margin:0;text-align:left;'>Steem platforms offer a variety of standard features for creating and publishing content on the Steem blockchain; developers adapt and expand upon these features within their respective platforms to suit the specific needs of their users.</p>",
-        "</div>",
-        "<h1 translate='no' style='margin:24px 0 16px;color:#174b78;font-size:32px;line-height:1.25;font-weight:800;text-align:center;'>📊 Steem Platforms Statistics</h1>",
-        "<div class='platform-report-wrap' style='display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;margin:16px 0;'>" +
-        "<table class='platform-report-table' style='width:1160px;min-width:1160px;max-width:none;table-layout:fixed;border-collapse:collapse;font:13px/1.5 Arial,sans-serif;color:#263445;'>" +
-        "<thead><tr>",
-        "<th style='width:55px;min-width:55px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Rank</th>" +
-        "<th style='width:160px;min-width:160px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Platform</th>" +
-        "<th style='width:95px;min-width:95px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Last 24 H. Posts</th>" +
-        "<th style='width:105px;min-width:105px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Last 24 H. Authors</th>" +
-        "<th style='width:120px;min-width:120px;padding:9px 6px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Type</th>" +
-        "<th style='width:210px;min-width:210px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Features</th>" +
-        "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Developer(s)</th>" +
-        "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Curator(s)</th>",
-        "</tr></thead><tbody>" + rows + "</tbody></table></div>",
-        "<table class='platform-analysis-card' width='100%' cellpadding='0' cellspacing='0' border='0' bgcolor='#e8f4ff' style='width:100%;margin:20px 0;border:1px solid #b9dcf5;border-collapse:separate;border-spacing:0;background-color:#e8f4ff;color:#20364d;'>" +
-        "<tr><td bgcolor='#e8f4ff' style='padding:22px 24px;background-color:#e8f4ff;color:#20364d;text-align:left;'>" +
-        "<h2 translate='no' style='margin:0 0 14px;color:#174b78;font-size:28px;line-height:1.25;font-weight:700;text-align:left;'>Steem Platforms Analysis</h2>" +
-        "<p style='margin:0;min-height:90px;color:#20364d;text-align:left;'>&nbsp;</p>" +
-        "</td></tr></table>",
-        "<p><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
-        "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>",
-        "</div>"
-      ].join("\n");
+        const reportHtml = [
+          "![Image cover]()", "",
+          "### Hello to All Steem Blockchain Platform Users and Developers.", "",
+          "<div style='border:2px solid #475569;border-radius:14px;background:#e8f4ff;padding:16px;margin:16px 0;color:#20364d;'>",
+          "<h2 style='margin:0 0 10px;color:#174b78;font-size:20px;line-height:1.35;'>What is a Steem Platform?</h2>",
+          "<p style='margin:0 0 10px;text-align:left;line-height:1.7;'>A Steem platform is a web-based or native application—whether general-purpose or specialized—that allows a user (a creator) to produce and publish content, such as text, images, and videos, on the Steem blockchain.</p>",
+          "<p style='margin:0;text-align:left;line-height:1.7;'>Steem platforms offer a variety of standard features for creating and publishing content on the Steem blockchain; developers adapt and expand upon these features within their respective platforms to suit the specific needs of their users.</p>",
+          "</div>", "",
+          "<h1 style='margin:24px 0 16px;color:#174b78;font-size:28px;line-height:1.3;font-weight:800;text-align:center;'>📊 Steem Platforms Statistics</h1>",
+          "<div style='width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0 18px;'>",
+          "<table cellpadding='4' cellspacing='0' border='1' style='width:auto;max-width:none;min-width:1050px;margin:0 auto;border-collapse:collapse;table-layout:auto;font-size:13px;white-space:normal;color:#263445;'>",
+          "<thead><tr>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Rank</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Platform</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Last 24 H. Posts</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Last 24 H. Authors</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Type</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Features</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Developer(s)</th>",
+          "<th style='padding:7px 6px;text-align:center;background:#eaf0f7;border:1px solid #cbd5e1;'>Curator(s)</th>",
+          "</tr></thead><tbody>" + rows + "</tbody></table></div>", "",
+          "<div style='border:2px solid #475569;border-radius:14px;background:#e8f4ff;padding:16px;margin:18px 0;color:#20364d;'>",
+          "<h2 style='margin:0 0 14px;text-align:left;color:#174b78;font-size:24px;font-weight:700;line-height:1.3;'>Steem Platforms Analysis</h2>",
+          "<p style='margin:0;text-align:left;line-height:1.8;'>&nbsp;<br>&nbsp;<br>&nbsp;<br>&nbsp;</p>",
+          "</div>", "",
+          "<p style='margin:18px 0 8px;text-align:center;font-size:12px;line-height:1.7;'><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
+          "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>"
+        ].join("\\n");
       setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
         setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
