@@ -121,6 +121,41 @@
     return coverPrefix + (preservedStyles ? preservedStyles + "\n" : "") + parsed.body.innerHTML;
   }
 
+  async function translatePlatformHtml(html,target,onProgress){
+    const coverPattern = /^!\\[image cover\\]\\(\\)\\s*/i;
+    const hasCoverMarker = coverPattern.test(html);
+    const coverPrefix = hasCoverMarker ? "![Image cover]()\\n\\n" : "";
+    const sourceHtml = hasCoverMarker ? html.replace(coverPattern,"") : html;
+    if(target === "en") return coverPrefix + sourceHtml;
+    const parsed = new DOMParser().parseFromString(sourceHtml,"text/html");
+    const walker = parsed.createTreeWalker(parsed.body,NodeFilter.SHOW_TEXT);
+    const tasks = [];
+    while(walker.nextNode()){
+      const node = walker.currentNode;
+      if(node.nodeValue.trim() && !/^(SCRIPT|STYLE)$/i.test(node.parentElement?.tagName || "")){
+        tasks.push(async()=>{ node.nodeValue = await translatePlainText(node.nodeValue,target,[]); });
+      }
+    }
+    for(const element of parsed.body.querySelectorAll("[alt],[title],[aria-label]")){
+      for(const attribute of ["alt","title","aria-label"]){
+        const value = element.getAttribute(attribute);
+        if(value && value.trim()) tasks.push(async()=>element.setAttribute(attribute,await translatePlainText(value,target,[])));
+      }
+    }
+    const total = tasks.length;
+    let completed = 0;
+    const workers = Array.from({length:2},async()=>{
+      while(tasks.length){
+        const task = tasks.shift();
+        await task();
+        completed++;
+        if(onProgress) onProgress(completed,total);
+      }
+    });
+    await Promise.all(workers);
+    return coverPrefix + parsed.body.innerHTML;
+  }
+
   function setProgress(percent, label, type = "") {
     const safe = Math.max(0, Math.min(100, Math.round(percent)));
     $("reportProgressCard").hidden = false;
@@ -785,7 +820,7 @@
           "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>"
         ].join("\n");
       setProgress(92, "Preparing the report content and selected language…");
-      const translatedHtml = await translateReportHtml(reportHtml, language, [], (done, total) =>
+      const translatedHtml = await translatePlatformHtml(reportHtml, language, (done, total) =>
         setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
       );
       titleBox.value = "🌐 Steem Platforms | 📄Statistical Report | 📆 " + dateLabel;
