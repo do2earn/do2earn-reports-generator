@@ -812,9 +812,11 @@
         "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Developer(s)</th>" +
         "<th style='width:205px;min-width:205px;padding:9px 7px;border:1px solid #cbd5e1;background:#eaf0f7;text-align:center;'>Curator(s)</th>",
         "</tr></thead><tbody>" + rows + "</tbody></table></div>",
-        "<section class='platform-analysis-card' style='margin:20px 0;padding:22px 24px;min-height:150px;background:#e8f4ff;border:1px solid #b9dcf5;border-radius:14px;color:#20364d;text-align:left;'>",
-        "<h2 translate='no' style='margin:0;color:#174b78;font-size:28px;line-height:1.25;font-weight:700;text-align:left;'>Steem Platforms Analysis</h2>",
-        "</section>",
+        "<table class='platform-analysis-card' width='100%' cellpadding='0' cellspacing='0' border='0' bgcolor='#e8f4ff' style='width:100%;margin:20px 0;border:1px solid #b9dcf5;border-collapse:separate;border-spacing:0;background-color:#e8f4ff;color:#20364d;'>" +
+        "<tr><td bgcolor='#e8f4ff' style='padding:22px 24px;background-color:#e8f4ff;color:#20364d;text-align:left;'>" +
+        "<h2 translate='no' style='margin:0 0 14px;color:#174b78;font-size:28px;line-height:1.25;font-weight:700;text-align:left;'>Steem Platforms Analysis</h2>" +
+        "<p style='margin:0;min-height:90px;color:#20364d;text-align:left;'>&nbsp;</p>" +
+        "</td></tr></table>",
         "<p><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
         "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>",
         "</div>"
