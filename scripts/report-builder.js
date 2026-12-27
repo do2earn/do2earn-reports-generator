@@ -823,7 +823,7 @@
       const translatedHtml = await translatePlatformHtml(reportHtml, language, (done, total) =>
         setProgress(92 + Math.round(done / Math.max(1, total) * 6), "Translating report text (" + done + "/" + total + ")…")
       );
-      titleBox.value = "🌐 Steem Platforms | 📄Statistical Report | 📆 " + dateLabel;
+      titleBox.value = "🌐 Steem Platforms | 📄 Statistical Report | 📆 " + dateLabel;
       editor.value = optimizeReportHtml(translatedHtml);
       tagsBox.value = "#steemit #steempro #steemx #speem #steemone #steemspace #cur8 #blazedit #worldbites #sp-sreport";
       $("reportEditorSection").hidden = false;
