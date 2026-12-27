@@ -23,9 +23,8 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
 <h2>1. Inspect a Steem post</h2>
 <p class="hint">Choose the platform you are investigating, then enter the author and the full public link (or permlink) of a root post published through that platform. The tool reads the post metadata from Steem RPC nodes, with SteemWorld as a fallback.</p>
 <div class="form-grid">
-<div class="field wide"><label for="platform">Platform</label><select id="platform">
-<option value="Steemit">Steemit</option><option value="SteemPro">SteemPro</option><option value="SteemX">SteemX</option><option value="Speem (Speak on Steem)">Speem (Speak on Steem)</option><option value="Steem One">Steem One</option><option value="Steem Space">Steem Space</option><option value="Cur8">Cur8</option><option value="Blazedit">Blazedit</option><option value="Boy Like Girl">Boy Like Girl</option><option value="World Bites">World Bites</option><option value="CUR8 Games">CUR8 Games</option><option value="Welako">Welako</option>
-</select></div>
+<div class="field wide"><label for="platform">Platform</label><select id="platform" disabled><option value="">Loading active platforms from Steem Games…</option></select>
+<div class="status" id="platformStatus" role="status" aria-live="polite">Loading the current platform list from the shared D1 database…</div></div>
 <div class="field"><label for="author">Author (without @)</label><input id="author" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. do2earn"></div>
 <div class="field"><label for="permlink">Post link or permlink</label><input id="permlink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://steemit.com/@author/post-permlink"></div>
 </div>
@@ -58,8 +57,45 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
 <script>
 (() => {
   const RPCS = ['https://api.steemit.com','https://api.justyy.com','https://api3.justyy.com','https://steemd.steemworld.org'];
+  const PLATFORM_API = 'https://steemgames.do2earn.workers.dev/api/platforms';
   const $ = id => document.getElementById(id);
   const samples = [];
+  async function loadPlatforms() {
+    const select = $('platform');
+    const status = $('platformStatus');
+    const inspectButton = $('inspectBtn');
+    select.disabled = true;
+    inspectButton.disabled = true;
+    try {
+      const response = await fetch(PLATFORM_API, {method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const payload = await response.json();
+      if (payload?.success !== true || !Array.isArray(payload.platforms)) throw Error('Unexpected platform API response.');
+      const platforms = payload.platforms
+        .filter(item => item && typeof item.name === 'string' && item.name.trim())
+        .filter((item, index, list) => list.findIndex(other => other.name.trim().toLowerCase() === item.name.trim().toLowerCase()) === index);
+      if (!platforms.length) throw Error('No active platforms were returned by the database.');
+      select.replaceChildren();
+      for (const platform of platforms) {
+        const option = document.createElement('option');
+        option.value = platform.name.trim();
+        option.textContent = platform.name.trim();
+        select.appendChild(option);
+      }
+      select.disabled = false;
+      inspectButton.disabled = false;
+      status.textContent = platforms.length + ' active platforms loaded from the Steem Games Worker (D1: steemplatforms).';
+      status.className = 'status ok';
+    } catch (error) {
+      select.replaceChildren();
+      const option = document.createElement('option');
+      option.value = '';
+      option.textContent = 'Platform list unavailable';
+      select.appendChild(option);
+      status.textContent = 'Could not load platforms from the shared database: ' + (error?.message || 'request failed') + '. Refresh the page to retry.';
+      status.className = 'status error';
+    }
+  }
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const parseMetadata = value => {
     if (value && typeof value === 'object') return value;
@@ -220,6 +256,7 @@ main{width:min(900px,100%);margin:auto;padding:20px 14px 42px}.brand{display:fle
     a.href=url; a.download='steem-pid-candidates.json'; a.click(); URL.revokeObjectURL(url);
     $('copyStatus').textContent='JSON export prepared.'; $('copyStatus').className='status ok';
   });
+  loadPlatforms();
 })();
 </script>
 </body>
