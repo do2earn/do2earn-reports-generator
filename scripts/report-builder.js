@@ -817,7 +817,7 @@
           "<p style='margin:0;text-align:left;line-height:1.8;'>&nbsp;<br>&nbsp;<br>&nbsp;<br>&nbsp;</p>",
           "</div>", "",
           "<p style='margin:18px 0 8px;text-align:center;font-size:12px;line-height:1.7;'><strong>Reporting period:</strong> " + esc(dateTime(start)) + " – " + esc(dateTime(end)) + "</p>",
-          "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp; published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>"
+          "<p style='text-align:center;font-size:12px;color:#667085;'>© This statistical report is generated &amp;&nbsp;published by <a href='https://do2earn.dev' target='_blank' rel='noopener noreferrer'>Do2Earn</a></p>"
         ].join("\n");
       setProgress(92, "Preparing the report content and selected language…");
       const translatedHtml = await translatePlatformHtml(reportHtml, language, (done, total) =>
